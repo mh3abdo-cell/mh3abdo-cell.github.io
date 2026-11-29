@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated": "2026-11-22",
+  "updated": "2026-11-29",
   "featured": {
     "song": {
       "videoId": "wsZ3Ab_v9po",
@@ -11,17 +11,15 @@
   },
   "concerts": [
     {
-      "id": "dff-music-doha-2026-11-25",
-      "title": "DFF Music — مهرجان الدوحة السينمائي",
+      "id": "dopa-world-dubai-2026-12-18",
+      "title": "Dopa World — مهرجان دوبا وورلد",
       "artists": [
-        "ez9",
-        "nadine-el-roubi",
-        "dafencii"
+        "soulja"
       ],
-      "date": "2026-11-25",
-      "city": "الدوحة",
-      "venue": "Geekdom، لوسيل بوليفارد — 5:30 مساءً",
-      "link": "https://www.dohafilm.com/en/contents/F3B809F0-5189-481C-A8C8-A488B87698CF"
+      "date": "2026-12-18",
+      "city": "دبي",
+      "venue": "جوبيلي بارك، إكسبو سيتي دبي — اليوم الأول (مع مروان بابلو وشهاب وديزي دروس وفريزي)",
+      "link": "https://www.outnow.live/events/dopaworld"
     }
   ],
   "ads": {
@@ -2549,7 +2547,7 @@
         },
         {
           "id": "tbzjSKQhvX8",
-          "title": "Echo Road OUT NOW! off the EP PULSE OF THE EXILE!!!!! #newmusic #shorts #youtubeshorts"
+          "title": "Echo Road OUT NOW! off the EP PULSE OF THE EXILE!!!!! #newmusic #shorts"
         },
         {
           "id": "vCI0LdKurXk",
@@ -3499,7 +3497,7 @@
       "videos": [
         {
           "videoId": "MS1-LI3EwfI",
-          "title": "Molotof — إصدار YouTube Music الرسمي",
+          "title": "Molotof — الإصدار الرسمي",
           "artistName": "Hleem Taj Alser",
           "role": "track",
           "date": "2025-02-26"
@@ -3555,6 +3553,14 @@
     }
   ],
   "news": [
+    {
+      "id": "sudanist-now-is-not-the-time-2026-11",
+      "date": "2026-11-28",
+      "title": "The Sudanist: «ما وقته» ما كلام بنّاء",
+      "summary": "مقال رأي لعلا دياب: الفن والموسيقى السودانية لازم يستمروا حتى في الحرب، في سياق الجدل حول حفلة سولجا في دبي ورده إن الموضوع فن ما سياسة.",
+      "source": "The Sudanist",
+      "url": "https://thesudanist.com/now-is-not-the-time-is-not-constructive/"
+    },
     {
       "id": "sudanist-truce-2026-11",
       "date": "2026-11-16",
