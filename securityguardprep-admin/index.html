@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Security Guard Prep — Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="admin.css">
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+<div id="setup" class="login hidden">
+  <div class="card login-card">
+    <h1>Security Guard Prep</h1>
+    <p class="muted">Admin Dashboard · لوحة التحكم</p>
+    <p class="err">Firebase not configured yet.</p>
+    <p>Paste the Firebase web app config into <code>firebase-config.js</code> after the project is created. This page will work once that file is updated and published.</p>
+    <p dir="rtl">فايربيس لسه ما اتضبط. بعد تجهيز المشروع نلصق إعدادات تطبيق الويب في firebase-config.js، وبعدها اللوحة تشتغل.</p>
+    <p class="credits">Designed By Mr.mstfa<br>Developed by Mr. MSTFA</p>
+  </div>
+</div>
+
+<div id="login" class="login hidden">
+  <div class="card login-card">
+    <h1>Security Guard Prep</h1>
+    <p class="muted">Admin Dashboard · لوحة التحكم</p>
+    <input id="loginEmail" type="email" placeholder="Email">
+    <input id="loginPass" type="password" placeholder="Password">
+    <button id="loginBtn" class="btn gold">Sign in</button>
+    <p id="loginErr" class="err"></p>
+  </div>
+</div>
+
+<div id="app" class="layout hidden">
+  <aside>
+    <div class="brand">SGP <span>Admin</span></div>
+    <nav id="nav">
+      <a data-view="overview" class="active">Overview</a>
+      <a data-view="questions">Questions</a>
+      <a data-view="capsules">Capsules</a>
+      <a data-view="golden">Golden</a>
+      <a data-view="top50">Top 50</a>
+      <a data-view="traps">Traps</a>
+      <a data-view="import">Import</a>
+      <a data-view="settings">Exam settings &amp; ads</a>
+      <a data-view="users">Users &amp; subscriptions</a>
+      <a data-view="notify">Notifications</a>
+    </nav>
+    <div class="aside-foot">
+      <div id="who" class="muted"></div>
+      <button id="logoutBtn" class="btn small">Sign out</button>
+      <p class="credits">Designed By Mr.mstfa<br>Developed by Mr. MSTFA</p>
+    </div>
+  </aside>
+  <main id="main"></main>
+</div>
+
+<p id="disclaimer" class="disclaimer">Security Guard Prep is an independent educational training application. It is not affiliated with or officially endorsed by the Ministry of Interior, State of Qatar.</p>
+
+<script src="firebase-config.js"></script>
+<script type="module" src="admin.js"></script>
+</body>
+</html>

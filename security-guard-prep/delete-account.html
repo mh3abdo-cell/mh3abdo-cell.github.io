@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Account & Data Deletion — Security Guard Prep</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+body{font-family:'Cairo',system-ui,sans-serif;background:#06101F;color:#e8edf6;margin:0;line-height:1.7}
+.wrap{max-width:860px;margin:0 auto;padding:28px 20px 60px}
+h1{color:#D4AF37} h2{color:#F1D27A;font-size:20px;margin-top:26px}
+.tabs{display:flex;gap:8px;margin-bottom:18px}
+.tabs a{padding:6px 14px;border-radius:20px;border:1px solid #D4AF37;color:#D4AF37;text-decoration:none}
+.tabs a.on{background:#D4AF37;color:#06101F}
+[dir=rtl]{text-align:right}
+.disc{margin-top:30px;padding:12px;border:1px solid rgba(212,175,55,.4);border-radius:12px;background:rgba(212,175,55,.08);font-size:14px}
+.credits{color:#9fb0cc;font-size:13px;margin-top:20px;direction:ltr}
+a{color:#5AB0FF}
+</style></head>
+<body><div class="wrap">
+<p style="color:#F1D27A;font-weight:800;font-size:18px" dir="ltr">Security Guard Prep</p>
+<div class="tabs"><a href="#" id="tEn" class="on" onclick="sw('en');return false">English</a><a href="#" id="tAr" onclick="sw('ar');return false">العربية</a></div>
+<div id="en"><h1>Account &amp; Data Deletion — Security Guard Prep</h1>
+<h2>Delete from inside the app (recommended)</h2>
+<ol>
+<li>Open <strong>Security Guard Prep</strong>.</li>
+<li>Go to <strong>Profile → Settings</strong> (the gear icon).</li>
+<li>Under account options tap <strong>Delete account &amp; data</strong>.</li>
+<li>Confirm. Your account and all learning progress are permanently deleted.</li>
+</ol>
+<h2>Request deletion by email</h2>
+<p>If you cannot access the app, email the developer (see the developer contact email on the Google Play listing) from the email address registered in the app, with the subject "Delete my account". We will delete your account and associated data within 30 days and confirm by email.</p>
+<h2>What is deleted</h2>
+<ul>
+<li>Your account (name, email, sign-in record).</li>
+<li>Learning progress: completed lessons, answers, exam results, practice history, favorites, wrong answers and spaced-repetition data, both on our servers and on your device.</li>
+</ul>
+<h2>What may be kept</h2>
+<p>Subscription purchase records held by Google Play are managed by Google under its own policies. We do not store payment card details.</p></div>
+<div id="ar" dir="rtl" style="display:none"><h1>حذف الحساب والبيانات</h1>
+<h2>الحذف من داخل التطبيق (موصى به)</h2>
+<ol>
+<li>افتح تطبيق <strong>Security Guard Prep</strong>.</li>
+<li>اذهب إلى <strong>حسابي ← الإعدادات</strong> (أيقونة الترس).</li>
+<li>ضمن خيارات الحساب اضغط <strong>حذف الحساب والبيانات</strong>.</li>
+<li>أكّد الحذف. سيتم حذف حسابك وجميع بيانات تقدمك نهائياً.</li>
+</ol>
+<h2>طلب الحذف عبر البريد الإلكتروني</h2>
+<p>إذا لم تتمكن من الوصول إلى التطبيق، راسل المطوّر (بريد المطوّر الموجود في صفحة التطبيق على Google Play) من البريد المسجّل في التطبيق، بعنوان "Delete my account". سنحذف حسابك والبيانات المرتبطة به خلال 30 يوماً ونؤكد لك ذلك بالبريد.</p>
+<h2>ما الذي يُحذف</h2>
+<ul>
+<li>حسابك (الاسم، البريد الإلكتروني، سجل تسجيل الدخول).</li>
+<li>تقدم التعلم: الدروس المكتملة، الإجابات، نتائج الامتحانات، سجل التدريب، المفضلة، الأسئلة الخاطئة وبيانات المراجعة المتباعدة، سواء على خوادمنا أو على جهازك.</li>
+</ul>
+<h2>ما قد يُحتفظ به</h2>
+<p>سجلات شراء الاشتراكات لدى Google Play تديرها Google وفق سياساتها. نحن لا نخزن بيانات بطاقات الدفع.</p></div>
+<div class="disc"><div id="dEn">Security Guard Prep is an independent educational training application. It is not affiliated with or officially endorsed by the Ministry of Interior, State of Qatar.</div><div id="dAr" dir="rtl" style="display:none">تطبيق Security Guard Prep هو تطبيق تعليمي وتدريبي مستقل، وغير تابع لوزارة الداخلية بدولة قطر ولا معتمد منها رسمياً.</div></div>
+<p class="credits">Designed By Mr.mstfa<br>Developed by Mr. MSTFA</p>
+</div>
+<script>
+function sw(l){for(const id of ['en','ar','dEn','dAr']){const e=document.getElementById(id);e.style.display=((id.toLowerCase().includes(l))?'block':'none');}
+document.getElementById('tEn').classList.toggle('on',l==='en');document.getElementById('tAr').classList.toggle('on',l==='ar');
+document.documentElement.lang=l;}
+if(navigator.language && navigator.language.startsWith('ar')) sw('ar');
+</script></body></html>
