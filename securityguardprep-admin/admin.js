@@ -92,7 +92,78 @@ function show(v) {
 }
 
 // ---------------- field definitions (match app content schema) ----------------
-const CATS = ['roles', 'fundamentals', 'fire', 'emergency', 'first_aid', 'access', 'laws', 'behavior', 'awareness', 'communication', 'facility', 'reporting'];
+const CATEGORY_DEFS = [
+ {
+  "id": "roles",
+  "title_ar": "واجبات ومسؤوليات حارس الأمن",
+  "title_en": "Security Guard Roles & Duties"
+ },
+ {
+  "id": "fundamentals",
+  "title_ar": "مبادئ الأمن والحراسة",
+  "title_en": "Security Fundamentals"
+ },
+ {
+  "id": "fire",
+  "title_ar": "السلامة من الحريق ومكافحته",
+  "title_en": "Fire Safety & Firefighting"
+ },
+ {
+  "id": "emergency",
+  "title_ar": "الإخلاء والاستجابة للطوارئ",
+  "title_en": "Evacuation & Emergency Response"
+ },
+ {
+  "id": "first_aid",
+  "title_ar": "الإسعافات الأولية",
+  "title_en": "First Aid"
+ },
+ {
+  "id": "hse",
+  "title_ar": "السلامة المهنية والأخطار",
+  "title_en": "Workplace Safety & Hazards"
+ },
+ {
+  "id": "access",
+  "title_ar": "التحكم في الدخول والتفتيش",
+  "title_en": "Access Control & Searching"
+ },
+ {
+  "id": "legal_ethics",
+  "title_ar": "المبادئ القانونية والأخلاقية",
+  "title_en": "Legal & Ethical Principles"
+ },
+ {
+  "id": "behavior",
+  "title_ar": "السلوك المهني وخفض التصعيد",
+  "title_en": "Professional Behaviour & De-escalation"
+ },
+ {
+  "id": "awareness",
+  "title_ar": "الوعي الأمني",
+  "title_en": "Security Awareness"
+ },
+ {
+  "id": "communication",
+  "title_ar": "التواصل وإجراءات اللاسلكي",
+  "title_en": "Communication & Radio Procedure"
+ },
+ {
+  "id": "facility",
+  "title_ar": "حماية المنشآت",
+  "title_en": "Facility Protection"
+ },
+ {
+  "id": "reporting",
+  "title_ar": "الإبلاغ عن الحوادث والسلامة",
+  "title_en": "Incident & Safety Reporting"
+ }
+];
+const CATS = CATEGORY_DEFS.map((c) => c.id);
+// Content version scheme yyyymmddNN (must be >= the app's bundled meta.contentVersion or the app ignores it).
+const contentVersionNow = () => { const d = new Date(); return Number(`${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}${String(Math.min(99, d.getHours() * 4 + Math.floor(d.getMinutes() / 15))).padStart(2, '0')}`); };
+// content/bank stores the whole bank as a JSON string (avoids Firestore nesting/size quirks).
+const publishBank = (bank) => { const v = Math.max(Number(bank.meta?.contentVersion) || 0, contentVersionNow()); bank.meta = { ...(bank.meta || {}), contentVersion: v }; return setDoc(doc(db, 'content', 'bank'), { json: JSON.stringify(bank), contentVersion: v, publishedAt: serverTimestamp() }); };
 const questionFields = [
   { k: 'id', label: 'Question ID' },
   { k: 'type', label: 'Type', type: 'select', options: ['mcq', 'tf', 'scenario', 'short'] },
@@ -273,7 +344,7 @@ async function renderOverview() {
   </div>
   <div class="card" style="margin-top:16px">
     <h3>Publish bundled content to the app</h3>
-    <p class="muted">The mobile app reads <code>content/bank</code> (same format as the bundled content_bank.json) when online and caches it, so content updates reach users without a new app release.</p>
+    <p class="muted">The mobile app reads <code>content/bank</code> (the bundled content_bank.json format, stored as a JSON string with a contentVersion) when online and caches it, so content updates reach users without a new app release.</p>
     <button class="btn gold" id="publish">Build &amp; publish content/bank</button>
     <button class="btn" id="seed">Upload bundled bank file…</button>
     <input type="file" id="seedFile" accept=".json" class="hidden">
@@ -281,7 +352,7 @@ async function renderOverview() {
   </div>`;
   $('publish').onclick = async () => {
     const bank = await buildBankFromCollections();
-    await setDoc(doc(db, 'content', 'bank'), { ...bank, publishedAt: serverTimestamp() });
+    await publishBank(bank);
     $('pubLog').textContent = `Published: ${bank.questions.length} questions, ${bank.capsules.length} capsules, ${bank.golden.length} golden, ${bank.top50.length} top50, ${bank.traps.length} traps.`;
   };
   $('seed').onclick = () => $('seedFile').click();
@@ -300,8 +371,11 @@ async function buildBankFromCollections() {
   );
   const settings = (await getDoc(doc(db, 'settings', 'general'))).data() || {};
   return {
-    meta: { app: 'Security Guard Prep' },
-    categories: CATS.map((id, i) => ({ id, order: i + 1, ...(settings.categoryTitles?.[id] || {}) })),
+    meta: {
+      app: 'Security Guard Prep',
+      disclaimer_en: (document.getElementById('disclaimer')?.textContent || '').trim(),
+    },
+    categories: CATEGORY_DEFS.map((c, i) => ({ ...c, order: i + 1, ...(settings.categoryTitles?.[c.id] || {}) })),
     capsules,
     questions,
     top50,
@@ -320,14 +394,22 @@ async function seedCollections(bank, log) {
     ['traps', bank.traps || [], (x) => x.id],
   ];
   for (const [name, items, idOf] of jobs) {
+    const keep = new Set(items.map((x) => String(idOf(x))));
     for (let i = 0; i < items.length; i += 400) {
       const batch = writeBatch(db);
-      for (const it of items.slice(i, i + 400)) batch.set(doc(db, name, String(idOf(it))), it, { merge: true });
+      for (const it of items.slice(i, i + 400)) batch.set(doc(db, name, String(idOf(it))), it);
       await batch.commit();
     }
-    log(`Uploaded ${items.length} → ${name}`);
+    // Remove documents that are no longer part of the bank (e.g. retired questions/capsules).
+    const stale = (await getDocs(collection(db, name))).docs.filter((d) => !keep.has(d.id));
+    for (let i = 0; i < stale.length; i += 400) {
+      const batch = writeBatch(db);
+      for (const d of stale.slice(i, i + 400)) batch.delete(d.ref);
+      await batch.commit();
+    }
+    log(`Uploaded ${items.length} → ${name}` + (stale.length ? ` (removed ${stale.length} stale)` : ''));
   }
-  await setDoc(doc(db, 'content', 'bank'), bank);
+  await publishBank(bank);
   await setDoc(doc(db, 'settings', 'general'), { exam: bank.examSettings || {} }, { merge: true });
   log('Done. content/bank and settings/general updated.');
 }
