@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated": "2026-11-29",
+  "updated": "2026-12-12",
   "featured": {
     "song": {
       "videoId": "wsZ3Ab_v9po",
@@ -3235,7 +3235,7 @@
         },
         {
           "id": "HRh3MKcQq6Y",
-          "title": "🚨 أغنية \"تنابل\" نزلت الأن! 🎧اسمعوها على قناة نيلوس على يوتيوب، سبوتيفاي، وجميع المنصات. #عصام_ساتي"
+          "title": "🚨 أغنية \"تنابل\" نزلت الأن! 🎧اسمعوها على قناة نيلوس، سبوتيفاي، وجميع المنصات. #عصام_ساتي"
         },
         {
           "id": "0zR--K1lVM8",
@@ -3553,6 +3553,22 @@
     }
   ],
   "news": [
+    {
+      "id": "sudanist-2026-11",
+      "date": "2026-12-03",
+      "title": "حصاد نوفمبر 2026 في الموسيقى السودانية",
+      "summary": "سولجا و مشاكل نزّلوا «Cairo»، وفيتو نزّل «BAHAMMAS» مع مشعل وبعدها الجزء التاني من EP «Sound Storm» بمشاركة EZ9 و249CVRTI، وأواب نزّل «Sinko»، و7EVEN نزّل «UntitledHer»، وكونان نزّل «2AM» و«BALY» وبعدهم «Maktab»، وكردفاني وكيزي نزّلوا «SKI SKI».",
+      "source": "The Sudanist",
+      "url": "https://thesudanist.com/whats-new-in-sudanese-music-november-2026/"
+    },
+    {
+      "id": "scenenoise-lora-naseeb-2026-11",
+      "date": "2026-11-29",
+      "title": "لورا في أول أغنية ليها «نصيب»",
+      "summary": "SceneNoise عن أول أغنية للمغنية السودانية الجديدة لورا «Naseeb»، مزيج بوب وراب وإيقاع الزنق، وإنتاج Ninja249، وفيها مقطع من أغنية الأفراح السودانية «الليلة مالي لقيت حبيبي».",
+      "source": "SceneNoise",
+      "url": "https://scenenoise.com/New-Music/Lora-Reworks-Sudanese-Wedding-Classic-into-Pop-Rap-Debut-Naseeb"
+    },
     {
       "id": "sudanist-now-is-not-the-time-2026-11",
       "date": "2026-11-28",
