@@ -1,11 +1,11 @@
 {
   "schema": 2,
-  "updated": "2026-12-12",
+  "updated": "2026-12-18",
   "featured": {
     "song": {
-      "videoId": "wsZ3Ab_v9po",
-      "title": "Soulja x Mshakil - Cairo (Official Audio) | سولجا و مشاكل - كايرو",
-      "artistId": "soulja"
+      "videoId": "ZHxutvmp7e4",
+      "title": "الله بفرجها - شيخ الطريقة X روني صباحيProd By : Mshakil (Official Music Video)",
+      "artistId": "shaikh-altareega"
     },
     "artistId": "hleem-taj-alser"
   },
@@ -3485,6 +3485,52 @@
           "title": "Ma Radeet"
         }
       ]
+    },
+    {
+      "id": "shaikh-altareega",
+      "name": "Shaikh AlTareega",
+      "nameAr": "شيخ الطريقة",
+      "channelId": "UC252prBxuzVG2AgpBGj9cSw",
+      "handle": "@Altareegamusic",
+      "avatar": "https://yt3.googleusercontent.com/Q9rGIp1EZoZlTzDwOqoiFK9qo6M0WTmKiKf-VoOyNQDFmUggEKfoBK9tU2nEUrnjDEkoFkWVoQ=s900-c-k-c0x00ffffff-no-rj",
+      "videos": [
+        {
+          "id": "ZHxutvmp7e4",
+          "title": "الله بفرجها - شيخ الطريقة X روني صباحيProd By : Mshakil (Official Music Video)"
+        },
+        {
+          "id": "bHBnUMVIhhE",
+          "title": "دارفور - شيخ الطريقة X ايلاف عبدالعزيز  X دولة Prod By : mshakil_beatz (Official Music Video)"
+        },
+        {
+          "id": "6yi0RBWOavg",
+          "title": "شيوخ فقرا - شيخ الطريقة X رؤى محمد نعيم Prod By : mshakil_beatz (Official Music Video)"
+        },
+        {
+          "id": "ziAk6Aogfrw",
+          "title": "لولا - شيخ الطريقة X رؤى محمد نعيم Prod By : mshakil_beatz (Official Music Video)"
+        },
+        {
+          "id": "7xB4S1MrlkE",
+          "title": "ما تقتلونا | شيخ الطريقة X رؤى محمد نعيم  Prod By : hamo_beatz (Official Music Video)"
+        },
+        {
+          "id": "EnmYEJxFA1Y",
+          "title": "شيخ الطريقة و نون العنكبوتة -  جيبوهو لي  Prod By : mshakil_beatz (Official Music Video)"
+        },
+        {
+          "id": "W4pLGQ-HxQ4",
+          "title": "المكافحة | بخروها بخروها بخروها - شيخ الطريقة Prod By: mshakil_beatz | (Diss track)"
+        },
+        {
+          "id": "Oe8nxtRx9Kk",
+          "title": "شيخ الطريقة X الماتادور تربل | هاوس بارتي  ( House party ) Prod by: Mo Sauce"
+        }
+      ],
+      "socials": {
+        "youtube": "https://www.youtube.com/@Altareegamusic",
+        "tiktok": "https://www.tiktok.com/@altareegamusic"
+      }
     }
   ],
   "beefs": [
@@ -3553,6 +3599,14 @@
     }
   ],
   "news": [
+    {
+      "id": "rony-subahi-allah-bifarajha-2026-12",
+      "date": "2026-12-12",
+      "title": "روني صباحي وشيخ الطريقة في «الله بفرجها»",
+      "summary": "شيخ الطريقة (أمين الهندي) نزّل الفيديو الرسمي لأغنية «الله بفرجها» يوم 12 ديسمبر 2026 بمشاركة روني صباحي وإنتاج مشاكل، وعدّت مشاهداته 200 ألف في أقل من أسبوع. الأغنية رسالة أمل وصبر بعنوان يشبه الدعاء: «كل ما تتعسر بكره تتيسر».",
+      "source": "MaxLyric",
+      "url": "https://maxlyric.com/news/allah-bifarajha-li-shaykh-at-tariqah-wa-roni-sabahi-tatlub-al-faraj-fi-libya"
+    },
     {
       "id": "sudanist-2026-11",
       "date": "2026-12-03",
