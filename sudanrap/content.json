@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated": "2026-12-18",
+  "updated": "2026-12-27",
   "featured": {
     "song": {
       "videoId": "ZHxutvmp7e4",
@@ -9,19 +9,7 @@
     },
     "artistId": "hleem-taj-alser"
   },
-  "concerts": [
-    {
-      "id": "dopa-world-dubai-2026-12-18",
-      "title": "Dopa World — مهرجان دوبا وورلد",
-      "artists": [
-        "soulja"
-      ],
-      "date": "2026-12-18",
-      "city": "دبي",
-      "venue": "جوبيلي بارك، إكسبو سيتي دبي — اليوم الأول (مع مروان بابلو وشهاب وديزي دروس وفريزي)",
-      "link": "https://www.outnow.live/events/dopaworld"
-    }
-  ],
+  "concerts": [],
   "ads": {
     "banner": true,
     "interstitial": true,
@@ -3599,6 +3587,22 @@
     }
   ],
   "news": [
+    {
+      "id": "dabanga-rap-azzam-asim-2026-12-26",
+      "date": "2026-12-26",
+      "title": "«دبنقا راب»: الرابر عزام عاصم ضيف حلقة السبت",
+      "summary": "برنامج «دبنقا راب» على راديو دبنقا استضاف الرابر عزام عاصم في حلقة السبت 26 ديسمبر عشان يحكي تجربته في الراب.",
+      "source": "Radio Dabanga",
+      "url": "https://x.com/RadioDabanga/status/2136787876675215655"
+    },
+    {
+      "id": "scenenoise-veto-badiya-2026-10",
+      "date": "2026-10-29",
+      "title": "فيتو يمزج إيقاعات السيرة والتراب في «باديّة»",
+      "summary": "تراك «باديّة» من مشروع فيتو «Sound Storm (Side B)» المكوّن من ثمانية تراكات، بيجمع بلوز الصحراء وإيقاعات السيرة مع فلو التراب.",
+      "source": "SceneNoise",
+      "url": "https://scenenoise.com/New-Music/Veto-Pairs-Off-Kilter-Rhythms-and-Laid-Back-Rap-Flows-on-Badiya"
+    },
     {
       "id": "rony-subahi-allah-bifarajha-2026-12",
       "date": "2026-12-12",
