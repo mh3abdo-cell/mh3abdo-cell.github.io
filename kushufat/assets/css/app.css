@@ -543,3 +543,190 @@ a.btn{text-decoration:none;color:var(--text)}
   .dash-tabs{width:100%;display:grid;grid-template-columns:1fr 1fr}
   .dash-tab{justify-content:center;padding:7px 8px;font-size:.84rem}
 }
+
+
+/* =====================================================================
+   v3.0 — Excel Template Fidelity & Full Bilingual (RTL / LTR) Support
+   ===================================================================== */
+:root{
+  --excel-blue:#dbeafe;
+  --excel-blue-strong:#9bc2e6;
+  --excel-blue-text:#0f2942;
+  --excel-gray:#e5e7eb;
+  --excel-gray-text:#374151;
+  --excel-absent:#e2e5e9;
+  --col-num-w:36px;
+  --col-name-w:184px;
+  --col-kind-w:54px;
+}
+:root[data-theme="dark"]{
+  --excel-blue:#172b42;
+  --excel-blue-strong:#1e3a5f;
+  --excel-blue-text:#dbeafe;
+  --excel-gray:#232b28;
+  --excel-gray-text:#cbd5e1;
+  --excel-absent:#1c2321;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --excel-blue:#172b42;
+    --excel-blue-strong:#1e3a5f;
+    --excel-blue-text:#dbeafe;
+    --excel-gray:#232b28;
+    --excel-gray-text:#cbd5e1;
+    --excel-absent:#1c2321;
+  }
+}
+
+/* Language Toggle Pill */
+.lang-btn{
+  border:1px solid var(--border);background:var(--surface-alt);color:var(--text);
+  border-radius:999px;padding:0 11px;min-height:36px;font-weight:800;font-size:.82rem;
+  display:inline-flex;align-items:center;justify-content:center;cursor:pointer;
+  transition:border-color .15s,background .15s,color .15s,transform .12s;flex:0 0 auto;
+}
+.lang-btn:hover{border-color:var(--accent);color:var(--accent-strong);background:var(--accent-soft)}
+.lang-btn:active{transform:scale(.95)}
+
+.auth-lang-row{display:flex;justify-content:flex-end;margin-bottom:8px}
+
+/* LTR Fixes */
+[dir="ltr"] input[type="search"]{background-position:left 12px center}
+[dir="ltr"] .sticky-kind::after{background:linear-gradient(to right,rgba(0,0,0,.10),transparent)}
+[dir="rtl"] .sticky-kind::after{background:linear-gradient(to left,rgba(0,0,0,.10),transparent)}
+[dir="ltr"] .sticky-name::after{background:none}
+[dir="rtl"] .sticky-name::after{background:none}
+
+/* Framed Excel-Style Sheet Header Banner */
+.sheet-banner{
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;
+  background:var(--surface);border:2px solid var(--border-strong);border-radius:14px;
+  padding:10px 16px;margin:10px 0 6px;box-shadow:var(--shadow-sm);
+}
+.sheet-banner-main{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-weight:800;font-size:1.05rem}
+.sheet-zone-pill{
+  display:inline-flex;align-items:center;padding:2px 10px;border-radius:8px;
+  border:1.5px solid var(--border-strong);background:var(--surface-alt);
+  font-size:.82rem;font-weight:800;letter-spacing:.02em;
+}
+.sheet-banner-date{
+  font-weight:800;font-size:.95rem;color:var(--accent-strong);
+  background:var(--accent-soft);padding:4px 12px;border-radius:999px;
+}
+
+/* Excel-Matched Columns: # | Name | duty/o/t | 1..31 | Total */
+table.sheet th.sticky-num, table.sheet td.sticky-num{
+  position:sticky;inset-inline-start:0;z-index:3;
+  width:var(--col-num-w);min-width:var(--col-num-w);max-width:var(--col-num-w);
+  background:var(--surface);font-weight:800;font-size:.85rem;padding:4px 2px!important;
+  font-variant-numeric:tabular-nums;
+}
+table.sheet thead th.sticky-num{z-index:5;background:var(--excel-gray);color:var(--excel-gray-text)}
+table.sheet thead th.sticky-name-head{
+  position:sticky;inset-inline-start:0;z-index:5;
+  background:var(--excel-gray);color:var(--excel-gray-text);
+  font-size:.94rem;letter-spacing:.04em;text-align:center!important;
+  border-inline-end:1.5px solid var(--border-strong)!important;
+}
+table.sheet td.sticky-name{
+  position:sticky;inset-inline-start:var(--col-num-w);z-index:3;
+  width:var(--col-name-w);min-width:var(--col-name-w);max-width:var(--col-name-w);
+  background:var(--excel-blue);color:var(--excel-blue-text);
+  text-align:start!important;padding:6px 9px!important;
+  border-inline-end:1px solid var(--border-strong)!important;
+}
+table.sheet td.sticky-kind{
+  position:sticky;inset-inline-start:calc(var(--col-num-w) + var(--col-name-w));z-index:3;
+  width:var(--col-kind-w);min-width:var(--col-kind-w);max-width:var(--col-kind-w);
+  background:var(--excel-gray);color:var(--excel-gray-text);
+  font-weight:800;font-style:italic;font-size:.8rem;padding:2px 4px!important;
+  border-inline-end:1.5px solid var(--border-strong)!important;
+}
+table.sheet td.sticky-kind::after{
+  content:"";position:absolute;top:0;bottom:0;inset-inline-end:-8px;width:7px;pointer-events:none;
+}
+table.sheet thead th.day-th{background:var(--excel-gray);color:var(--excel-gray-text);min-width:40px}
+table.sheet thead th.sticky-total{
+  z-index:5;background:var(--excel-gray);color:var(--excel-gray-text);min-width:68px;
+}
+table.sheet td.sticky-total{
+  background:var(--excel-blue);color:var(--excel-blue-text);
+  min-width:68px;padding:4px 6px!important;font-size:.94rem;font-weight:800;
+}
+table.sheet td.cell.cell-absent{background:var(--excel-absent)}
+table.sheet tr.duty-row td.sticky-num,
+table.sheet tr.duty-row td.sticky-name{border-bottom:2px solid var(--border-strong)}
+table.sheet tfoot td.sticky-foot-label{
+  position:sticky;inset-inline-start:0;z-index:5;
+  background:var(--surface-alt);text-align:start!important;padding:7px 10px!important;
+  border-inline-end:1.5px solid var(--border-strong)!important;
+}
+table.sheet tfoot td.sticky-total{
+  z-index:5;background:var(--surface-alt);color:var(--text);font-size:.82rem;
+}
+
+/* Editable Sheet Note Box (matches Excel Row 60 'Note') */
+.sheet-note-box{
+  display:grid;grid-template-columns:120px 1fr;gap:0;
+  border:2px solid var(--border-strong);border-radius:14px;overflow:hidden;
+  background:var(--surface);margin:12px 0;box-shadow:var(--shadow-sm);
+}
+.sheet-note-label{
+  background:var(--excel-gray);color:var(--excel-gray-text);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  padding:10px 8px;font-weight:800;font-size:.95rem;border-inline-end:2px solid var(--border-strong);
+  text-align:center;
+}
+.sheet-note-zone{font-size:.74rem;padding:2px 7px;border-radius:6px;background:var(--surface);border:1px solid var(--border-strong)}
+.sheet-note-input{
+  border:0!important;border-radius:0!important;background:var(--surface)!important;
+  min-height:56px!important;padding:10px 14px!important;font-size:.92rem;box-shadow:none!important;
+}
+
+/* Excel-Faithful Print View */
+#printArea .p-banner{
+  border:2px solid #111;padding:8px 14px;margin:0 auto 10px;max-width:72%;
+  text-align:center;font-weight:800;font-size:15px;letter-spacing:.02em;
+}
+#printArea table{border-collapse:collapse;width:100%;border:2px solid #111}
+#printArea th,#printArea td{border:1px solid #333;padding:2px 3px;text-align:center;font-size:10.5px}
+#printArea thead th{background:#d9d9d9!important;color:#111;font-weight:800;padding:4px 2px}
+#printArea td.p-num{font-weight:800;width:24px;background:#fff}
+#printArea td.pname{background:#9bc2e6!important;color:#111;text-align:start;font-weight:800;padding:2px 6px;white-space:nowrap}
+#printArea td.p-kind{background:#d9d9d9!important;color:#111;font-weight:700;font-style:italic;width:36px}
+#printArea td.p-total{background:#9bc2e6!important;color:#111;font-weight:800;width:44px}
+#printArea td.p-absent{background:#a6a6a6!important}
+#printArea tr.p-sep td{border-bottom:2px solid #111}
+#printArea tr.p-duty td.p-num, #printArea tr.p-duty td.pname{border-bottom:2px solid #111}
+#printArea tfoot td{border-top:2px solid #111;font-weight:800;background:#fff}
+#printArea .p-footer-zone{
+  display:inline-block;border:2px solid #111;padding:2px 12px;font-weight:800;margin-top:10px;font-size:11px;
+}
+#printArea .p-note-wrap{
+  display:grid;grid-template-columns:130px 1fr;border:2px solid #111;margin-top:6px;
+}
+#printArea .p-note-lbl{
+  background:#d8d8d8!important;font-weight:800;font-size:12px;padding:8px;text-align:center;
+  border-inline-end:2px solid #111;
+}
+#printArea .p-note-val{
+  background:#cccccc!important;padding:8px 10px;text-align:start;font-size:11px;min-height:28px;
+}
+@media print{
+  #printArea *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+
+@media (max-width:560px){
+  :root{
+    --col-num-w:28px;
+    --col-name-w:118px;
+    --col-kind-w:44px;
+  }
+  table.sheet td.sticky-name{padding:5px 6px!important}
+  table.sheet td.sticky-total, table.sheet thead th.sticky-total{min-width:52px;padding:3px 4px!important;font-size:.84rem}
+  table.sheet td.cell{min-width:36px;height:38px;font-size:.88rem}
+  .sheet-note-box{grid-template-columns:86px 1fr}
+  .sheet-banner{padding:8px 10px}
+  .sheet-banner-main{font-size:.94rem}
+  .lang-btn{padding:0 8px;font-size:.76rem;min-height:32px}
+}

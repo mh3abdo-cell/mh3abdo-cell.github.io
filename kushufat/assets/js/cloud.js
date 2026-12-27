@@ -99,7 +99,7 @@
     else if(ts instanceof Date) d = ts;
     if(!d || isNaN(d.getTime())) return "";
     try{
-      return d.toLocaleString("ar-EG", { day:"numeric", month:"short", hour:"2-digit", minute:"2-digit" });
+      return d.toLocaleString(isEn() ? "en-US" : "ar-EG", { day:"numeric", month:"short", hour:"2-digit", minute:"2-digit" });
     }catch(e){
       return d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate())+" "+pad2(d.getHours())+":"+pad2(d.getMinutes());
     }
@@ -118,18 +118,18 @@
       var isAdm = cloud.profile.role === "admin";
       hdr.innerHTML =
         '<span class="company-pill" title="'+esc(cname)+'">'+esc(cname)+'</span>'+
-        '<span class="role-pill '+(isAdm?"admin":"supervisor")+'">'+(isAdm?"مدير":"مشرف")+'</span>';
-      if(sub) sub.textContent = isAdm ? "لوحة المدير · مزامنة سحابية" : "حساب مشرف · مزامنة سحابية";
-      if(fn) fn.textContent = "بيانات شركة «"+cname+"» محفوظة ومعزولة سحابياً وتعمل أوفلاين.";
+        '<span class="role-pill '+(isAdm?"admin":"supervisor")+'">'+(isAdm?T("roleAdmin"):T("roleSupervisor"))+'</span>';
+      if(sub) sub.textContent = isAdm ? (isEn() ? "Manager · Cloud Sync" : "لوحة المدير · مزامنة سحابية") : (isEn() ? "Supervisor · Cloud Sync" : "حساب مشرف · مزامنة سحابية");
+      if(fn) fn.textContent = isEn() ? (cname + " data is cloud-synced, isolated, and works offline.") : ("بيانات شركة «"+cname+"» محفوظة ومعزولة سحابياً وتعمل أوفلاين.");
       updateSyncPill();
     } else if(cloud.mode === "local"){
-      hdr.innerHTML = '<span class="role-pill local">حفظ محلي</span>';
-      if(sub) sub.textContent = "كشوف شهرية · محفوظة في هذا الجهاز";
-      if(fn) fn.textContent = "كل البيانات محفوظة في هذا الجهاز فقط — يمكنك تسجيل حساب شركة للمزامنة.";
+      hdr.innerHTML = '<span class="role-pill local">'+esc(T("roleLocal"))+'</span>';
+      if(sub) sub.textContent = isEn() ? "Local Mode · Saved on this device" : "كشوف شهرية · محفوظة في هذا الجهاز";
+      if(fn) fn.textContent = T("localBannerText");
       if(sp) sp.hidden = true;
     } else {
       hdr.innerHTML = "";
-      if(sub) sub.textContent = "كشوف شهرية للعمال وحراس الأمن";
+      if(sub) sub.textContent = T("appSub");
       if(sp) sp.hidden = true;
     }
   }
@@ -141,13 +141,13 @@
     sp.hidden = false;
     if(!navigator.onLine){
       sp.className = "sync-pill offline";
-      sp.textContent = "أوفلاين";
+      sp.textContent = isEn() ? "Offline" : "أوفلاين";
     } else if(cloud.pendingWrites > 0){
       sp.className = "sync-pill syncing";
-      sp.textContent = "جاري المزامنة…";
+      sp.textContent = T("syncSaving");
     } else {
       sp.className = "sync-pill online";
-      sp.textContent = "متصل";
+      sp.textContent = isEn() ? "Synced" : "متصل";
     }
   }
 
@@ -183,11 +183,13 @@
       if(!sd) return;
       var mMap = cloud.monthDocs[sid] || {};
       var dataObj = {};
+      var notesObj = {};
       var metaMap = {};
       Object.keys(mMap).forEach(function(mKey){
         var md = mMap[mKey];
         if(md){
           dataObj[mKey] = md.cells ? JSON.parse(JSON.stringify(md.cells)) : {};
+          if(typeof md.note === "string") notesObj[mKey] = md.note;
           metaMap[mKey] = {
             updatedBy: md.updatedBy || "",
             updatedByName: md.updatedByName || "",
@@ -203,10 +205,12 @@
 
       sites.push({
         id: sid,
-        name: sd.name || "موقع",
+        name: sd.name || T("sitesHeading"),
+        zone: sd.zone || "",
         type: sd.type === "guards" ? "guards" : "workers",
         workers: workers,
         data: dataObj,
+        notes: notesObj,
         _meta: {
           updatedByName: (metaMap[mk] && metaMap[mk].updatedByName) || sd.updatedByName || "",
           updatedAt: (metaMap[mk] && metaMap[mk].updatedAt) || sd.updatedAt || null
@@ -450,6 +454,7 @@
     var p = FB.setDoc(ref, {
       id: site.id,
       name: site.name,
+      zone: site.zone || "",
       type: site.type,
       workers: site.workers || [],
       createdAt: FB.serverTimestamp(),
@@ -472,6 +477,7 @@
     var ref = FB.doc(FB.db, "companies", cid, "sites", site.id);
     trackWrite(FB.updateDoc(ref, {
       name: site.name,
+      zone: site.zone || "",
       workers: site.workers || [],
       updatedAt: FB.serverTimestamp(),
       updatedBy: cloud.user.uid,
@@ -493,8 +499,10 @@
     var cid = cloud.profile.companyId;
     var ref = FB.doc(FB.db, "companies", cid, "sites", site.id, "months", mk);
     var cells = (site.data && site.data[mk]) ? site.data[mk] : {};
+    var note = (site.notes && typeof site.notes[mk] === "string") ? site.notes[mk] : "";
     trackWrite(FB.setDoc(ref, {
       cells: cells,
+      note: note,
       workers: site.workers || [],
       updatedBy: cloud.user.uid,
       updatedByName: cloud.profile.name || "",
@@ -505,17 +513,17 @@
   onSaveHook = function(kind, payload){
     if(cloud.mode !== "cloud" || !cloud.profile || !cloud.profile.active) return false;
     if(kind === "create-site" && payload){
-      if(cloud.profile.role !== "admin"){ toast("إضافة المواقع متاحة للمدير فقط"); return true; }
+      if(cloud.profile.role !== "admin"){ toast(T("toastAdminOnlyAdd")); return true; }
       cloudCreateSite(payload);
       return true;
     }
     if(kind === "update-site" && payload){
-      if(cloud.profile.role !== "admin"){ toast("تعديل الموقع متاح للمدير فقط"); return true; }
+      if(cloud.profile.role !== "admin"){ toast(T("toastAdminOnlyEdit")); return true; }
       cloudUpdateSiteMeta(payload);
       return true;
     }
     if(kind === "delete-site" && payload){
-      if(cloud.profile.role !== "admin"){ toast("حذف الموقع متاح للمدير فقط"); return true; }
+      if(cloud.profile.role !== "admin"){ toast(T("toastAdminOnlyDelete")); return true; }
       cloudDeleteSite(payload);
       return true;
     }
@@ -716,7 +724,7 @@
       cloud.registering = false;
       cloud.authBusy = false;
       loadCloudSession(createdUser);
-      toast("تم الانضمام كمشرف بنجاح");
+      toast(isEn() ? "Joined as supervisor successfully" : "تم الانضمام كمشرف بنجاح");
     } catch(err){
       if(createdUser){
         try{ await FB.deleteUser(createdUser); }catch(e){}
@@ -737,16 +745,16 @@
 
     var h = '<div class="view auth-wrap">';
     h += '<div class="auth-hero">'+
-      '<img class="auth-logo" src="./icons/icon.svg" alt="كشوفات المواقع" width="64" height="64">'+
-      '<h1>كشوفات المواقع</h1>'+
-      '<p>إدارة كشوف حضور العمال وحراس الأمن للشركات — مزامنة فورية وعمل أوفلاين</p>'+
+      '<img class="auth-logo" src="./icons/icon.svg" alt="Kushufat" width="64" height="64">'+
+      '<h1>'+esc(T("appTitle"))+'</h1>'+
+      '<p>'+esc(T("authHeroSub"))+'</p>'+
       '</div>';
 
-    h += '<div class="auth-card">';
+    h += '<div class="auth-card"><div class="auth-lang-row"><button type="button" class="lang-btn" data-act="toggle-lang">'+esc(T("langToggleText"))+'</button></div>';
     h += '<div class="auth-tabs" role="tablist">'+
-      '<button type="button" class="auth-tab" role="tab" aria-selected="'+(tab==="login")+'" data-act="auth-tab" data-tab="login">تسجيل الدخول</button>'+
-      '<button type="button" class="auth-tab" role="tab" aria-selected="'+(tab==="register")+'" data-act="auth-tab" data-tab="register">شركة جديدة (مدير)</button>'+
-      '<button type="button" class="auth-tab" role="tab" aria-selected="'+(tab==="invite")+'" data-act="auth-tab" data-tab="invite">انضمام كمشرف</button>'+
+      '<button type="button" class="auth-tab" role="tab" aria-selected="'+(tab==="login")+'" data-act="auth-tab" data-tab="login">'+esc(T("authTabLogin"))+'</button>'+
+      '<button type="button" class="auth-tab" role="tab" aria-selected="'+(tab==="register")+'" data-act="auth-tab" data-tab="register">'+esc(T("authTabRegister"))+'</button>'+
+      '<button type="button" class="auth-tab" role="tab" aria-selected="'+(tab==="invite")+'" data-act="auth-tab" data-tab="invite">'+esc(T("authTabInvite"))+'</button>'+
       '</div>';
 
     if(cloud.authErr) h += '<div class="auth-err" role="alert">'+esc(cloud.authErr)+'</div>';
@@ -754,44 +762,44 @@
 
     if(tab === "login"){
       h += '<form class="auth-form" id="loginForm">'+
-        '<div class="field"><label for="authEmail">البريد الإلكتروني</label>'+
+        '<div class="field"><label for="authEmail">'+esc(T("emailLabel"))+'</label>'+
           '<input type="email" id="authEmail" required autocomplete="email" placeholder="name@company.com" dir="ltr"></div>'+
-        '<div class="field"><label for="authPass">كلمة المرور</label>'+
+        '<div class="field"><label for="authPass">'+esc(T("passLabel"))+'</label>'+
           '<input type="password" id="authPass" required autocomplete="current-password" placeholder="••••••••" dir="ltr"></div>'+
-        '<div class="auth-links"><button type="button" class="link-btn" data-act="auth-reset">نسيت كلمة المرور؟</button></div>'+
-        '<button type="submit" class="btn primary" '+(cloud.authBusy?"disabled":"")+'>'+(cloud.authBusy?"جاري الدخول…":"تسجيل الدخول")+'</button>'+
+        '<div class="auth-links"><button type="button" class="link-btn" data-act="auth-reset">'+esc(T("forgotPassBtn"))+'</button></div>'+
+        '<button type="submit" class="btn primary" '+(cloud.authBusy?"disabled":"")+'>'+(cloud.authBusy?T("syncSaving"):T("loginBtn"))+'</button>'+
         '</form>';
     } else if(tab === "register"){
       h += '<form class="auth-form" id="registerForm">'+
-        '<div class="field"><label for="regCompany">اسم الشركة</label>'+
-          '<input type="text" id="regCompany" required placeholder="مثال: شركة الخليج للمقاولات"></div>'+
-        '<div class="field"><label for="regName">اسم المدير</label>'+
-          '<input type="text" id="regName" required placeholder="الاسم الكامل"></div>'+
-        '<div class="field"><label for="regEmail">البريد الإلكتروني</label>'+
+        '<div class="field"><label for="regCompany">'+esc(T("companyNameLabel"))+'</label>'+
+          '<input type="text" id="regCompany" required placeholder="'+esc(T("companyNamePlaceholder"))+'"></div>'+
+        '<div class="field"><label for="regName">'+esc(T("adminNameLabel"))+'</label>'+
+          '<input type="text" id="regName" required placeholder="'+esc(T("adminNamePlaceholder"))+'"></div>'+
+        '<div class="field"><label for="regEmail">'+esc(T("emailLabel"))+'</label>'+
           '<input type="email" id="regEmail" required autocomplete="email" placeholder="manager@company.com" dir="ltr"></div>'+
-        '<div class="field"><label for="regPass">كلمة المرور</label>'+
-          '<input type="password" id="regPass" required minlength="6" autocomplete="new-password" placeholder="6 أحرف على الأقل" dir="ltr"></div>'+
+        '<div class="field"><label for="regPass">'+esc(T("passLabel"))+'</label>'+
+          '<input type="password" id="regPass" required minlength="6" autocomplete="new-password" placeholder="'+esc(T("passMinPlaceholder"))+'" dir="ltr"></div>'+
         (localCount > 0
-          ? '<label class="auth-check"><input type="checkbox" id="regImportLocal" checked><span>استيراد المواقع المحفوظة محلياً ('+localCount+' موقع) إلى الشركة الجديدة</span></label>'
+          ? '<label class="auth-check"><input type="checkbox" id="regImportLocal" checked><span>'+(isEn() ? ("Import "+localCount+" local site(s) into this company") : ("استيراد المواقع المحفوظة محلياً ("+localCount+" موقع) إلى الشركة الجديدة"))+'</span></label>'
           : '')+
-        '<button type="submit" class="btn primary" '+(cloud.authBusy?"disabled":"")+'>'+(cloud.authBusy?"جاري إنشاء الشركة…":"إنشاء حساب الشركة")+'</button>'+
+        '<button type="submit" class="btn primary" '+(cloud.authBusy?"disabled":"")+'>'+(cloud.authBusy?T("syncSaving"):T("createCompanyBtn"))+'</button>'+
         '</form>';
     } else {
       h += '<form class="auth-form" id="inviteForm">'+
-        '<div class="field"><label for="invCode">كود الدعوة</label>'+
-          '<input type="text" id="invCode" required value="'+esc(cloud.inviteCodeParam)+'" placeholder="KSH-XXXXXXXX" dir="ltr" style="text-transform:uppercase;font-family:ui-monospace,Consolas,monospace;letter-spacing:.06em"></div>'+
-        '<div class="field"><label for="invName">اسم المشرف</label>'+
-          '<input type="text" id="invName" required placeholder="الاسم الكامل"></div>'+
-        '<div class="field"><label for="invEmail">البريد الإلكتروني</label>'+
+        '<div class="field"><label for="invCode">'+esc(T("inviteCodeLabel"))+'</label>'+
+          '<input type="text" id="invCode" required value="'+esc(cloud.inviteCodeParam)+'" placeholder="'+esc(T("inviteCodePlaceholder"))+'" dir="ltr" style="text-transform:uppercase;font-family:ui-monospace,Consolas,monospace;letter-spacing:.06em"></div>'+
+        '<div class="field"><label for="invName">'+esc(T("yourNameLabel"))+'</label>'+
+          '<input type="text" id="invName" required placeholder="'+esc(T("adminNamePlaceholder"))+'"></div>'+
+        '<div class="field"><label for="invEmail">'+esc(T("emailLabel"))+'</label>'+
           '<input type="email" id="invEmail" required autocomplete="email" placeholder="supervisor@company.com" dir="ltr"></div>'+
-        '<div class="field"><label for="invPass">كلمة المرور</label>'+
-          '<input type="password" id="invPass" required minlength="6" autocomplete="new-password" placeholder="6 أحرف على الأقل" dir="ltr"></div>'+
-        '<button type="submit" class="btn primary" '+(cloud.authBusy?"disabled":"")+'>'+(cloud.authBusy?"جاري الانضمام…":"انضمام كمشرف")+'</button>'+
+        '<div class="field"><label for="invPass">'+esc(T("passLabel"))+'</label>'+
+          '<input type="password" id="invPass" required minlength="6" autocomplete="new-password" placeholder="'+esc(T("passMinPlaceholder"))+'" dir="ltr"></div>'+
+        '<button type="submit" class="btn primary" '+(cloud.authBusy?"disabled":"")+'>'+(cloud.authBusy?T("syncSaving"):T("joinCompanyBtn"))+'</button>'+
         '</form>';
     }
 
-    h += '<div class="auth-divider">أو</div>';
-    h += '<button type="button" class="btn auth-local-btn" data-act="enter-local">متابعة بدون حساب (حفظ محلي في الجهاز فقط)</button>';
+    h += '<div class="auth-divider">'+esc(T("orText"))+'</div>';
+    h += '<button type="button" class="btn auth-local-btn" data-act="enter-local">'+esc(T("localModeBtn"))+'</button>';
     h += '</div></div>';
 
     document.getElementById("app").innerHTML = h;
@@ -842,18 +850,18 @@
     var supCount = cloud.teamUsers.filter(function(u){ return u.role !== "admin"; }).length;
 
     var h = '<div class="view">';
-    h += '<div class="page-head"><div><h1>لوحة المدير — '+esc(cname)+'</h1>'+
-      '<p class="sub">متابعة جميع المواقع والمشرفين في مكان واحد مع مزامنة فورية</p></div>'+
+    h += '<div class="page-head"><div><h1>'+(isEn()?"Manager Dashboard — ":"لوحة المدير — ")+esc(cname)+'</h1>'+
+      '<p class="sub">'+(isEn()?"Manage all company sites & supervisors in one place with real-time sync":"متابعة جميع المواقع والمشرفين في مكان واحد مع مزامنة فورية")+'</p></div>'+
       '<div class="toolbar">'+
-        '<button class="btn" data-act="export-company-csv">'+ICON.csv+' تقرير الشركة (CSV)</button>'+
-        '<button class="btn" data-act="print-company-report">'+ICON.print+' طباعة تقرير الشركة</button>'+
-        '<button class="btn primary" data-act="add-site">+ موقع جديد</button>'+
+        '<button class="btn" data-act="export-company-csv">'+ICON.csv+' '+esc(T("exportCompanyCsv"))+'</button>'+
+        '<button class="btn" data-act="print-company-report">'+ICON.print+' '+esc(T("printCompanyReport"))+'</button>'+
+        '<button class="btn primary" data-act="add-site">'+esc(T("newSiteBtn"))+'</button>'+
       '</div></div>';
 
     /* تبويبات المدير */
     h += '<div class="dash-tabs" role="tablist">'+
-      '<button type="button" class="dash-tab" role="tab" aria-selected="'+(cloud.adminTab==="sites")+'" data-act="admin-tab" data-tab="sites">المواقع والملخص الشهري <span class="cnt">'+state.sites.length+'</span></button>'+
-      '<button type="button" class="dash-tab" role="tab" aria-selected="'+(cloud.adminTab==="team")+'" data-act="admin-tab" data-tab="team">المشرفون والدعوات <span class="cnt">'+supCount+'</span></button>'+
+      '<button type="button" class="dash-tab" role="tab" aria-selected="'+(cloud.adminTab==="sites")+'" data-act="admin-tab" data-tab="sites">'+esc(T("tabSites"))+' <span class="cnt">'+state.sites.length+'</span></button>'+
+      '<button type="button" class="dash-tab" role="tab" aria-selected="'+(cloud.adminTab==="team")+'" data-act="admin-tab" data-tab="team">'+esc(T("tabTeam"))+' <span class="cnt">'+supCount+'</span></button>'+
       '</div>';
 
     if(cloud.adminTab === "team"){
@@ -870,18 +878,18 @@
         '<input type="month" id="dashMonthPick" value="'+mk+'" aria-label="شهر المتابعة">'+
         '<button class="btn small" data-act="dash-month-next" aria-label="الشهر التالي">›</button>'+
       '</div>'+
-      '<span class="hint" style="margin:0">ملخص شهر <b>'+esc(monthLabel(mk))+'</b> لجميع مواقع الشركة</span>'+
+      '<span class="hint" style="margin:0">'+(isEn()?"Company summary for ":"ملخص شهر ")+'<b>'+esc(monthLabel(mk))+'</b></span>'+
       '</div>';
 
     /* مؤشرات الشركة المجمّعة */
     var kpi = companyMonthKpis(mk);
     h += '<div class="kpi-grid">'+
-      '<div class="stat"><b>'+kpi.sites+'</b><span>عدد المواقع</span></div>'+
-      '<div class="stat s-blue"><b>'+kpi.people+'</b><span>إجمالي الأفراد</span></div>'+
-      '<div class="stat"><b>'+fmtNum(kpi.duty)+'</b><span>أيام الدوتي</span></div>'+
-      '<div class="stat s-amber"><b>'+fmtNum(kpi.ot)+'</b><span>أيام الأوفرتايم</span></div>'+
-      '<div class="stat s-amber"><b>'+fmtNum(kpi.guards)+'</b><span>أيام حراسة 12س</span></div>'+
-      '<div class="stat s-violet"><b>'+kpi.pct+'٪</b><span>نسبة الاكتمال</span></div>'+
+      '<div class="stat"><b>'+kpi.sites+'</b><span>'+esc(T("kpiSites"))+'</span></div>'+
+      '<div class="stat s-blue"><b>'+kpi.people+'</b><span>'+esc(T("kpiWorkers"))+'</span></div>'+
+      '<div class="stat"><b>'+fmtNum(kpi.duty)+'</b><span>'+esc(T("kpiDuty"))+'</span></div>'+
+      '<div class="stat s-amber"><b>'+fmtNum(kpi.ot)+'</b><span>'+esc(T("kpiOt"))+'</span></div>'+
+      '<div class="stat s-amber"><b>'+fmtNum(kpi.guards)+'</b><span>'+esc(T("kpiGuards"))+'</span></div>'+
+      '<div class="stat s-violet"><b>'+kpi.pct+'٪</b><span>'+esc(T("kpiCompletion"))+'</span></div>'+
       '</div>';
 
     /* البحث والفلتر */
@@ -893,21 +901,21 @@
     }).sort(function(a,b){ return a.name.localeCompare(b.name, "ar"); });
 
     h += '<div class="rowflex" style="margin-top:12px">'+
-      '<input type="search" id="siteSearch" class="grow" placeholder="ابحث عن موقع…" value="'+esc(ui.search)+'" aria-label="بحث عن موقع">'+
+      '<input type="search" id="siteSearch" class="grow" placeholder="'+esc(T("searchPlaceholder"))+'" value="'+esc(ui.search)+'" aria-label="بحث عن موقع">'+
       '<div class="chips" role="group" aria-label="نوع الكشف">'+
-        chip("all","الكل")+chip("workers","عمال")+chip("guards","حراس")+
+        chip("all",T("filterAll"))+chip("workers",T("filterWorkers"))+chip("guards",T("filterGuards"))+
       '</div></div>';
 
     if(!state.sites.length){
-      h += '<div class="card empty"><div class="empty-ico">'+ICON.sheet+'</div><h2>ابدأ بإضافة أول موقع لشركتك</h2>'+
-        '<p>أضف مواقع العمال أو حراس الأمن، ثم أنشئ كود دعوة لكل مشرف من تبويب «المشرفون والدعوات».</p>'+
+      h += '<div class="card empty"><div class="empty-ico">'+ICON.sheet+'</div><h2>'+esc(T("noSitesTitle"))+'</h2>'+
+        '<p>'+esc(T("noSitesDesc"))+'</p>'+
         '<div class="rowflex" style="justify-content:center;margin-top:14px">'+
-          '<button class="btn primary" data-act="add-site">+ موقع جديد</button>'+
-          '<button class="btn" data-act="demo">تجربة بموقع مثال</button>'+
+          '<button class="btn primary" data-act="add-site">'+esc(T("newSiteBtn"))+'</button>'+
+          '<button class="btn" data-act="demo">'+esc(T("addDemoBtn"))+'</button>'+
         '</div></div>';
     } else if(!list.length){
-      h += '<div class="card empty"><div class="empty-ico">'+ICON.sheet+'</div><h2>لا نتائج</h2><p>ما في موقع يطابق البحث أو الفلتر.</p>'+
-        '<div class="rowflex" style="justify-content:center;margin-top:10px"><button class="btn" data-act="clear-search">مسح البحث والفلتر</button></div></div>';
+      h += '<div class="card empty"><div class="empty-ico">'+ICON.sheet+'</div><h2>'+esc(T("noSearchResults"))+'</h2>'+
+        '<div class="rowflex" style="justify-content:center;margin-top:10px"><button class="btn" data-act="clear-search">'+esc(T("filterAll"))+'</button></div></div>';
     } else {
       h += '<div class="sites">';
       list.forEach(function(s, idx){
@@ -932,24 +940,24 @@
     var h = '<article class="site '+s.type+'" style="--i:'+idx+'"><div class="site-top">'+
       '<div class="avatar" aria-hidden="true">'+esc(initial)+'</div>'+
       '<div class="grow" style="min-width:0"><h3>'+esc(s.name)+'</h3>'+
-      '<span class="badge '+s.type+'">'+(s.type==="guards"?"حراس 12 ساعة":"عمال دوتي + أوفرتايم")+'</span></div></div>';
+      '<span class="badge '+s.type+'">'+(s.type==="guards"?T("typeGuards"):T("typeWorkers"))+'</span></div></div>';
 
     if(s.type === "guards"){
-      h += '<div class="site-meta-row"><span>الأفراد: <b>'+s.workers.length+'</b></span><span>أيام 12س: <b>'+fmtNum(sum.worked)+'</b></span></div>';
+      h += '<div class="site-meta-row"><span>'+esc(T("kpiWorkers"))+': <b>'+s.workers.length+'</b></span><span>'+esc(T("rowGuard"))+': <b>'+fmtNum(sum.worked)+'</b></span></div>';
     } else {
-      h += '<div class="site-meta-row"><span>الأفراد: <b>'+s.workers.length+'</b></span><span>دوتي: <b>'+fmtNum(sum.duty)+'</b></span><span>أوفرتايم: <b>'+fmtNum(sum.otDays)+'</b></span></div>';
+      h += '<div class="site-meta-row"><span>'+esc(T("kpiWorkers"))+': <b>'+s.workers.length+'</b></span><span>'+esc(T("grandTotalDuty"))+': <b>'+fmtNum(sum.duty)+'</b></span><span>'+esc(T("grandTotalOt"))+': <b>'+fmtNum(sum.otDays)+'</b></span></div>';
     }
 
     h += '<div class="prog"><div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'" aria-label="نسبة إدخال الشهر"><i style="width:'+pct+'%"></i></div><b>'+pct+'٪</b></div>';
 
     if(updName || updAt){
-      h += '<div class="site-updated">آخر تحديث: '+esc(updName || "—")+(updAt ? " · " + esc(updAt) : "")+'</div>';
+      h += '<div class="site-updated">'+esc(T("lastUpdate"))+': '+esc(updName || "—")+(updAt ? " · " + esc(updAt) : "")+'</div>';
     }
 
-    h += '<div class="site-actions"><button class="btn primary grow" data-act="open-site" data-id="'+s.id+'">فتح الكشف</button>';
+    h += '<div class="site-actions"><button class="btn primary grow" data-act="open-site" data-id="'+s.id+'">'+esc(T("openSheetBtn"))+'</button>';
     if(isAdmin){
       h += '<button class="btn" data-act="rename-site" data-id="'+s.id+'" aria-label="تعديل اسم '+esc(s.name)+'" title="تعديل الاسم">✎</button>'+
-           '<button class="btn danger" data-act="delete-site" data-id="'+s.id+'" aria-label="حذف '+esc(s.name)+'">حذف</button>';
+           '<button class="btn danger" data-act="delete-site" data-id="'+s.id+'" aria-label="'+esc(T("deleteSiteTitle"))+'">'+esc(T("deleteBtn"))+'</button>';
     }
     h += '</div></article>';
     return h;
@@ -962,63 +970,63 @@
     var h = '<div class="team-grid">';
 
     /* بطاقة إنشاء دعوة جديدة */
-    h += '<section class="card" style="margin:0"><h2 style="margin:0 0 6px;font-size:1.15rem">دعوة مشرف جديد</h2>'+
-      '<p class="hint" style="margin:0 0 10px">اختر الموقع أو المواقع المسموح للمشرف بإدارتها ثم أنشئ كود دعوة وشاركه معه.</p>';
+    h += '<section class="card" style="margin:0"><h2 style="margin:0 0 6px;font-size:1.15rem">'+esc(T("createInviteHeading"))+'</h2>'+
+      '<p class="hint" style="margin:0 0 10px">'+esc(T("createInviteDesc"))+'</p>';
 
     if(!state.sites.length){
-      h += '<p class="hint">أضف موقعاً واحداً على الأقل أولاً لتتمكن من إنشاء دعوة مشرف.</p>';
+      h += '<p class="hint">'+esc(T("selectSitesWarning"))+'</p>';
     } else {
       h += '<div class="check-list" id="inviteSitesList">';
       state.sites.forEach(function(s){
         h += '<label class="check-item"><input type="checkbox" class="inv-site-chk" value="'+esc(s.id)+'">'+
           '<span class="ci-name">'+esc(s.name)+'</span>'+
-          '<span class="badge '+s.type+'">'+(s.type==="guards"?"حراس":"عمال")+'</span></label>';
+          '<span class="badge '+s.type+'">'+(s.type==="guards"?T("typeGuardsShort"):T("typeWorkersShort"))+'</span></label>';
       });
       h += '</div>';
       h += '<div class="rowflex" style="margin-top:10px">'+
-        '<button type="button" class="btn primary" data-act="create-invite">إنشاء كود دعوة</button>'+
-        '<button type="button" class="btn small" data-act="inv-select-all">تحديد الكل</button>'+
+        '<button type="button" class="btn primary" data-act="create-invite">'+esc(T("createInviteBtn"))+'</button>'+
+        '<button type="button" class="btn small" data-act="inv-select-all">'+esc(T("filterAll"))+'</button>'+
         '</div>';
     }
 
     if(cloud.lastInvite){
       var li = cloud.lastInvite;
-      var waTxt = "مرحباً، تمت دعوتك كمشرف في نظام كشوفات المواقع ("+((cloud.company && cloud.company.name)||"")+").\nكود الدعوة: "+li.code+"\nرابط التسجيل المباشر:\n"+li.link;
+      var waTxt = T("whatsappInviteText", { company: (cloud.company && cloud.company.name)||"", code: li.code, url: li.link });
       h += '<div class="invite-result" id="inviteResultBox">'+
-        '<b>تم إنشاء الدعوة بنجاح</b>'+
+        '<b>'+(isEn()?"Invite created successfully":"تم إنشاء الدعوة بنجاح")+'</b>'+
         '<div class="invite-code-box"><span>'+esc(li.code)+'</span></div>'+
         '<div class="invite-link-txt">'+esc(li.link)+'</div>'+
         '<div class="rowflex">'+
-          '<button type="button" class="btn small primary" data-act="copy-text" data-copy="'+esc(li.code)+'" data-msg="تم نسخ كود الدعوة">نسخ الكود</button>'+
-          '<button type="button" class="btn small" data-act="copy-text" data-copy="'+esc(li.link)+'" data-msg="تم نسخ رابط الدعوة">نسخ الرابط</button>'+
-          '<a class="btn small" target="_blank" rel="noopener" href="https://wa.me/?text='+encodeURIComponent(waTxt)+'">مشاركة عبر واتساب</a>'+
+          '<button type="button" class="btn small primary" data-act="copy-text" data-copy="'+esc(li.code)+'" data-msg="'+esc(T("toastCopied"))+'">'+esc(T("copyCodeBtn"))+'</button>'+
+          '<button type="button" class="btn small" data-act="copy-text" data-copy="'+esc(li.link)+'" data-msg="'+esc(T("toastCopied"))+'">'+esc(T("copyLinkBtn"))+'</button>'+
+          '<a class="btn small" target="_blank" rel="noopener" href="https://wa.me/?text='+encodeURIComponent(waTxt)+'">'+esc(T("whatsappBtn"))+'</a>'+
         '</div></div>';
     }
     h += '</section>';
 
     /* بطاقة الدعوات النشطة */
-    h += '<section class="card" style="margin:0"><h2 style="margin:0 0 6px;font-size:1.15rem">الدعوات ('+cloud.invites.length+')</h2>'+
-      '<p class="hint" style="margin:0 0 8px">يمكنك نسخ رابط أي دعوة نشطة أو إلغاؤها في أي وقت.</p>';
+    h += '<section class="card" style="margin:0"><h2 style="margin:0 0 6px;font-size:1.15rem">'+esc(T("activeInvitesHeading",{count:cloud.invites.length}))+'</h2>'+
+      '<p class="hint" style="margin:0 0 8px">'+(isEn()?"Copy any active invite link or revoke it anytime.":"يمكنك نسخ رابط أي دعوة نشطة أو إلغاؤها في أي وقت.")+'</p>';
     if(!cloud.invites.length){
-      h += '<p class="hint">لا توجد دعوات بعد.</p>';
+      h += '<p class="hint">'+esc(T("noActiveInvites"))+'</p>';
     } else {
       h += '<div class="item-list">';
       cloud.invites.forEach(function(inv){
         var url = inviteUrlFor(inv.code);
         var active = inv.active === true;
         var sTags = (inv.assignedSites || []).map(function(sid){
-          return '<span class="site-tag">'+esc(siteNameMap[sid] || "موقع محذوف")+'</span>';
+          return '<span class="site-tag">'+esc(siteNameMap[sid] || (isEn()?"Deleted site":"موقع محذوف"))+'</span>';
         }).join("");
         h += '<div class="list-card">'+
           '<div class="list-card-head">'+
             '<span class="list-card-title"><span class="code-mono">'+esc(inv.code)+'</span>'+
-            '<span class="status-badge '+(active?"active":"revoked")+'">'+(active?"نشطة":"ملغاة")+'</span></span>'+
+            '<span class="status-badge '+(active?"active":"revoked")+'">'+(active?T("statusActive"):T("statusRevoked"))+'</span></span>'+
             '<div class="rowflex">'+
-              (active ? '<button type="button" class="btn small" data-act="copy-text" data-copy="'+esc(url)+'" data-msg="تم نسخ الرابط">نسخ الرابط</button>' : '')+
-              (active ? '<button type="button" class="btn small danger" data-act="revoke-invite" data-id="'+esc(inv.code)+'">إلغاء الدعوة</button>' : '')+
-              '<button type="button" class="btn small danger" data-act="delete-invite" data-id="'+esc(inv.code)+'">حذف</button>'+
+              (active ? '<button type="button" class="btn small" data-act="copy-text" data-copy="'+esc(url)+'" data-msg="'+esc(T("toastCopied"))+'">'+esc(T("copyLinkBtn"))+'</button>' : '')+
+              (active ? '<button type="button" class="btn small danger" data-act="revoke-invite" data-id="'+esc(inv.code)+'">'+esc(T("cancelInviteBtn"))+'</button>' : '')+
+              '<button type="button" class="btn small danger" data-act="delete-invite" data-id="'+esc(inv.code)+'">'+esc(T("deleteBtn"))+'</button>'+
             '</div></div>'+
-          '<div class="tag-list">'+(sTags || '<span class="hint">بدون مواقع</span>')+'</div>'+
+          '<div class="tag-list">'+(sTags || '<span class="hint">'+esc(T("noAssignedSites"))+'</span>')+'</div>'+
           '</div>';
       });
       h += '</div>';
@@ -1027,10 +1035,10 @@
     h += '</div>';
 
     /* فريق المشرفين */
-    h += '<section class="card" style="margin-top:14px"><h2 style="margin:0 0 6px;font-size:1.15rem">فريق الشركة والمشرفون ('+cloud.teamUsers.length+')</h2>'+
-      '<p class="hint" style="margin:0 0 8px">تحكم في المواقع المخصصة لكل مشرف، أو علّق حسابه مؤقتاً عند الحاجة.</p>';
+    h += '<section class="card" style="margin-top:14px"><h2 style="margin:0 0 6px;font-size:1.15rem">'+esc(T("supervisorsHeading",{count:cloud.teamUsers.length}))+'</h2>'+
+      '<p class="hint" style="margin:0 0 8px">'+(isEn()?"Manage assigned sites for each supervisor or revoke access anytime.":"تحكم في المواقع المخصصة لكل مشرف، أو علّق حسابه مؤقتاً عند الحاجة.")+'</p>';
     if(!cloud.teamUsers.length){
-      h += '<p class="hint">لا يوجد أعضاء بعد.</p>';
+      h += '<p class="hint">'+esc(T("noSupervisors"))+'</p>';
     } else {
       h += '<div class="item-list">';
       cloud.teamUsers.forEach(function(u){
@@ -1038,16 +1046,16 @@
         var isSelf = cloud.user && u.uid === cloud.user.uid;
         var isAct = u.active !== false;
         var sTags = isAdm
-          ? '<span class="site-tag">جميع مواقع الشركة</span>'
+          ? '<span class="site-tag">'+(isEn()?"All company sites":"جميع مواقع الشركة")+'</span>'
           : ((u.assignedSites || []).map(function(sid){
-              return '<span class="site-tag">'+esc(siteNameMap[sid] || "موقع محذوف")+'</span>';
-            }).join("") || '<span class="hint">لا توجد مواقع مخصصة</span>');
+              return '<span class="site-tag">'+esc(siteNameMap[sid] || (isEn()?"Deleted site":"موقع محذوف"))+'</span>';
+            }).join("") || '<span class="hint">'+esc(T("noAssignedSites"))+'</span>');
 
         h += '<div class="list-card">'+
           '<div class="list-card-head">'+
             '<span class="list-card-title">'+esc(u.name || "مستخدم")+
-              '<span class="role-pill '+(isAdm?"admin":"supervisor")+'">'+(isAdm?"مدير":"مشرف")+'</span>'+
-              '<span class="status-badge '+(isAct?"active":"revoked")+'">'+(isAct?"نشط":"معلّق")+'</span>'+
+              '<span class="role-pill '+(isAdm?"admin":"supervisor")+'">'+(isAdm?T("roleAdmin"):T("roleSupervisor"))+'</span>'+
+              '<span class="status-badge '+(isAct?"active":"revoked")+'">'+(isAct?T("statusActive"):T("statusRevoked"))+'</span>'+
             '</span>'+
             '<span class="hint" dir="ltr" style="margin:0">'+esc(u.email || "")+'</span>'+
           '</div>'+
@@ -1055,9 +1063,9 @@
 
         if(!isAdm && !isSelf){
           h += '<div class="rowflex">'+
-            '<button type="button" class="btn small" data-act="edit-sup-sites" data-id="'+esc(u.uid)+'">تعديل المواقع</button>'+
+            '<button type="button" class="btn small" data-act="edit-sup-sites" data-id="'+esc(u.uid)+'">'+esc(T("editSitesBtn"))+'</button>'+
             '<button type="button" class="btn small" data-act="toggle-sup-active" data-id="'+esc(u.uid)+'">'+(isAct?"تعليق الحساب":"تفعيل الحساب")+'</button>'+
-            '<button type="button" class="btn small danger" data-act="delete-sup" data-id="'+esc(u.uid)+'">إزالة</button>'+
+            '<button type="button" class="btn small danger" data-act="delete-sup" data-id="'+esc(u.uid)+'">'+esc(T("deleteBtn"))+'</button>'+
             '</div>';
         }
         h += '</div>';
@@ -1074,23 +1082,23 @@
     var h = '<div class="view">';
 
     if(!cloud.profile){
-      h += '<div class="card empty"><h2>لم يتم العثور على ملف الحساب</h2>'+
-        '<p>تواصل مع مدير الشركة أو سجّل الخروج وحاول مرة ثانية.</p>'+
-        '<div class="rowflex" style="justify-content:center;margin-top:12px"><button class="btn primary" data-act="cloud-signout">تسجيل الخروج</button></div></div></div>';
+      h += '<div class="card empty"><h2>'+(isEn()?"Account profile not found":"لم يتم العثور على ملف الحساب")+'</h2>'+
+        '<p>'+(isEn()?"Contact your company manager or sign out and try again.":"تواصل مع مدير الشركة أو سجّل الخروج وحاول مرة ثانية.")+'</p>'+
+        '<div class="rowflex" style="justify-content:center;margin-top:12px"><button class="btn primary" data-act="cloud-signout">'+esc(T("menuLogout"))+'</button></div></div></div>';
       document.getElementById("app").innerHTML = h;
       return;
     }
 
     if(cloud.profile.active === false){
-      h += '<div class="card empty"><h2>تم تعليق حسابك مؤقتاً</h2>'+
-        '<p>يرجى التواصل مع مدير شركة «'+esc(cname)+'» لإعادة تفعيل الحساب.</p>'+
-        '<div class="rowflex" style="justify-content:center;margin-top:12px"><button class="btn" data-act="cloud-signout">تسجيل الخروج</button></div></div></div>';
+      h += '<div class="card empty"><h2>'+esc(T("toastAccountDisabled"))+'</h2>'+
+        '<p>'+(isEn()?("Please contact "+esc(cname)+" manager to reactivate your account."):("يرجى التواصل مع مدير شركة «"+esc(cname)+"» لإعادة تفعيل الحساب."))+'</p>'+
+        '<div class="rowflex" style="justify-content:center;margin-top:12px"><button class="btn" data-act="cloud-signout">'+esc(T("menuLogout"))+'</button></div></div></div>';
       document.getElementById("app").innerHTML = h;
       return;
     }
 
-    h += '<div class="page-head"><div><h1>مواقعي — '+esc(cname)+'</h1>'+
-      '<p class="sub">مرحباً '+esc(cloud.profile.name || "")+' · كل تعديل يُزامن تلقائياً مع لوحة المدير ويعمل أوفلاين</p></div>'+
+    h += '<div class="page-head"><div><h1>'+esc(T("supTitle"))+' — '+esc(cname)+'</h1>'+
+      '<p class="sub">'+(isEn()?("Welcome "+esc(cloud.profile.name||"")+" · All edits sync automatically & work offline"):("مرحباً "+esc(cloud.profile.name||"")+" · كل تعديل يُزامن تلقائياً مع لوحة المدير ويعمل أوفلاين"))+'</p></div>'+
       '<div class="monthnav">'+
         '<button class="btn small" data-act="dash-month-prev" aria-label="الشهر السابق">‹</button>'+
         '<input type="month" id="dashMonthPick" value="'+mk+'" aria-label="شهر المتابعة">'+
@@ -1098,8 +1106,8 @@
       '</div></div>';
 
     if(!state.sites.length){
-      h += '<div class="card empty"><div class="empty-ico">'+ICON.sheet+'</div><h2>لا توجد مواقع مخصصة لحسابك بعد</h2>'+
-        '<p>يرجى التواصل مع مدير شركة «'+esc(cname)+'» لتخصيص مواقعك.</p></div>';
+      h += '<div class="card empty"><div class="empty-ico">'+ICON.sheet+'</div><h2>'+esc(T("supNoSitesTitle"))+'</h2>'+
+        '<p>'+esc(T("supNoSitesDesc"))+'</p></div>';
     } else {
       h += '<div class="sites">';
       state.sites.slice().sort(function(a,b){ return a.name.localeCompare(b.name,"ar"); }).forEach(function(s, idx){
@@ -1139,15 +1147,15 @@
     var dim = daysInMonth(mk);
     var cname = (cloud.company && cloud.company.name) || "الشركة";
     var rows = [];
-    var header = ["الموقع","النوع","الاسم","المسمى"];
+    var header = [T("siteNameLabel"),T("colType"),T("colName")];
     for(var d=1; d<=dim; d++) header.push(String(d));
-    header.push("أيام الدوتي","أيام الأوفرتايم","أيام حراسة 12س");
+    header.push(T("sumDutyDays"),T("sumOtDays"),T("kpiGuards"));
     rows.push(header);
 
     var grandDuty = 0, grandOt = 0, grandGuards = 0;
     state.sites.slice().sort(function(a,b){ return a.name.localeCompare(b.name,"ar"); }).forEach(function(s){
       var isG = s.type === "guards";
-      var typeLbl = isG ? "حراس أمن 12س" : "عمال دوتي+أوفرتايم";
+      var typeLbl = isG ? T("typeGuardsShort") : T("typeWorkersShort");
       s.workers.forEach(function(w){
         var wd = workerData(s, mk, w.id, false);
         var t = totals(s, wd);
@@ -1172,14 +1180,14 @@
       });
     });
 
-    var foot = ["الإجمالي العام للشركة", "", "", ""];
+    var foot = [T("colTotal"), "", ""];
     for(var d2=1; d2<=dim; d2++) foot.push("");
     foot.push(fmtNum(grandDuty), fmtNum(grandOt), fmtNum(grandGuards));
     rows.push(foot);
 
     var csv = "\uFEFF" + rows.map(function(r){ return r.map(csvCell).join(","); }).join("\r\n");
-    downloadBlob(new Blob([csv], { type:"text/csv;charset=utf-8" }), "تقرير-الشركة-" + cname + "-" + mk + ".csv");
-    toast("تم تنزيل تقرير الشركة المجمّع (CSV)");
+    downloadBlob(new Blob([csv], { type:"text/csv;charset=utf-8" }), "company-report-" + cname.replace(/[\\/:*?"<>|]/g,"-") + "-" + mk + ".csv");
+    toast(T("toastCompanyCsvExported"));
   }
 
   function printCompanyReport(){
@@ -1188,12 +1196,12 @@
     var kpi = companyMonthKpis(mk);
 
     var h = '<div class="rowflex" style="margin-bottom:10px">'+
-      '<button class="btn primary" onclick="window.print()">طباعة / حفظ PDF</button>'+
-      '<button class="btn" data-act="exit-company-print">رجوع</button></div>'+
-      '<h2>تقرير الشركة المجمّع — '+esc(cname)+'</h2>'+
-      '<div class="pmeta">الشهر: '+esc(monthLabel(mk))+' · المواقع: '+kpi.sites+' · الأفراد: '+kpi.people+' · نسبة الاكتمال: '+kpi.pct+'٪</div>'+
+      '<button class="btn primary" onclick="window.print()">'+esc(T("printNowBtn"))+'</button>'+
+      '<button class="btn" data-act="exit-company-print">'+esc(T("backBtn"))+'</button></div>'+
+      '<h2>'+esc(T("printCompanyHeading",{month:monthLabel(mk)}))+' — '+esc(cname)+'</h2>'+
+      '<div class="pmeta">'+esc(monthLabel(mk))+' · '+esc(T("kpiSites"))+': '+kpi.sites+' · '+esc(T("kpiWorkers"))+': '+kpi.people+' · '+kpi.pct+(isEn()?"%":"٪")+'</div>'+
       '<table><thead><tr>'+
-        '<th>#</th><th>الموقع</th><th>النوع</th><th>الأفراد</th><th>أيام الدوتي</th><th>أيام الأوفرتايم</th><th>أيام حراسة 12س</th><th>الاكتمال</th><th>آخر تحديث</th>'+
+        '<th>#</th><th>'+esc(T("siteNameLabel"))+'</th><th>'+esc(T("colType"))+'</th><th>'+esc(T("kpiWorkers"))+'</th><th>'+esc(T("sumDutyDays"))+'</th><th>'+esc(T("sumOtDays"))+'</th><th>'+esc(T("kpiGuards"))+'</th><th>'+esc(T("kpiCompletion"))+'</th><th>'+esc(T("lastUpdate"))+'</th>'+
       '</tr></thead><tbody>';
 
     state.sites.slice().sort(function(a,b){ return a.name.localeCompare(b.name,"ar"); }).forEach(function(s, i){
@@ -1203,7 +1211,7 @@
       h += '<tr>'+
         '<td>'+(i+1)+'</td>'+
         '<td class="pname">'+esc(s.name)+'</td>'+
-        '<td>'+(s.type==="guards"?"حراس 12س":"عمال")+'</td>'+
+        '<td>'+(s.type==="guards"?T("typeGuardsShort"):T("typeWorkersShort"))+'</td>'+
         '<td>'+s.workers.length+'</td>'+
         '<td>'+(s.type==="guards"?"—":fmtNum(sum.duty))+'</td>'+
         '<td>'+(s.type==="guards"?"—":fmtNum(sum.otDays))+'</td>'+
@@ -1214,11 +1222,11 @@
     });
 
     h += '</tbody><tfoot><tr>'+
-      '<th colspan="3">الإجمالي</th><th>'+kpi.people+'</th><th>'+fmtNum(kpi.duty)+'</th><th>'+fmtNum(kpi.ot)+'</th><th>'+fmtNum(kpi.guards)+'</th><th>'+kpi.pct+'٪</th><th></th>'+
+      '<th colspan="3">'+esc(T("colTotal"))+'</th><th>'+kpi.people+'</th><th>'+fmtNum(kpi.duty)+'</th><th>'+fmtNum(kpi.ot)+'</th><th>'+fmtNum(kpi.guards)+'</th><th>'+kpi.pct+'٪</th><th></th>'+
       '</tr></tfoot></table>'+
       '<div class="psig">Designed By Mr.mstfa</div>';
 
-    document.getElementById("printArea").innerHTML = h;
+    var paC = document.getElementById("printArea"); paC.setAttribute("dir", isEn() ? "ltr" : "rtl"); paC.innerHTML = h;
     document.body.classList.add("printing");
   }
 
@@ -1231,12 +1239,12 @@
       var checked = cur.indexOf(s.id) >= 0 ? "checked" : "";
       return '<label class="check-item"><input type="checkbox" class="edit-sup-chk" value="'+esc(s.id)+'" '+checked+'>'+
         '<span class="ci-name">'+esc(s.name)+'</span>'+
-        '<span class="badge '+s.type+'">'+(s.type==="guards"?"حراس":"عمال")+'</span></label>';
+        '<span class="badge '+s.type+'">'+(s.type==="guards"?T("typeGuardsShort"):T("typeWorkersShort"))+'</span></label>';
     }).join("");
-    openModal('<h2>تعديل مواقع المشرف — '+esc(u.name || "")+'</h2>'+
-      '<div class="check-list">'+(checks || '<p class="hint">لا توجد مواقع بعد</p>')+'</div>'+
-      '<div class="actions"><button class="btn primary" data-act="save-sup-sites" data-id="'+esc(targetUid)+'">حفظ التغييرات</button>'+
-      '<button class="btn" data-act="close-modal">إلغاء</button></div>');
+    openModal('<h2>'+esc(T("editSupSitesTitle",{name:u.name||""}))+'</h2>'+
+      '<div class="check-list">'+(checks || '<p class="hint">'+esc(T("noSitesTitle"))+'</p>')+'</div>'+
+      '<div class="actions"><button class="btn primary" data-act="save-sup-sites" data-id="'+esc(targetUid)+'">'+esc(T("saveSitesBtn"))+'</button>'+
+      '<button class="btn" data-act="close-modal">'+esc(T("cancelBtn"))+'</button></div>');
   }
 
   /* ---------- تجاوز دوال العرض والقائمة ---------- */
@@ -1252,7 +1260,7 @@
   render = function(){
     updateHeader();
     if(cloud.mode === "loading"){
-      document.getElementById("app").innerHTML = '<div class="loading-box"><div class="spinner"></div><span>جاري تحميل حسابك وبياناتك…</span></div>';
+      document.getElementById("app").innerHTML = '<div class="loading-box"><div class="spinner"></div><span>'+esc(T("loadingAccount"))+'</span></div>';
       return;
     }
     if(cloud.mode === "auth"){
@@ -1279,8 +1287,8 @@
         var ban = document.createElement("div");
         ban.id = "localCloudBanner";
         ban.className = "local-banner";
-        ban.innerHTML = '<span>تعمل الآن بالوضع المحلي (البيانات في هذا الجهاز فقط).</span>'+
-          '<button type="button" class="btn small primary" data-act="open-auth">تسجيل دخول / إنشاء حساب شركة</button>';
+        ban.innerHTML = '<span>'+esc(T("localBannerText"))+'</span>'+
+          '<button type="button" class="btn small primary" data-act="open-auth">'+esc(T("localSwitchCloud"))+'</button>';
         viewEl.insertBefore(ban, viewEl.firstChild);
       }
     }
@@ -1290,29 +1298,30 @@
     if(cloud.mode === "cloud" && cloud.profile){
       var cname = (cloud.company && cloud.company.name) || "الشركة";
       var isAdm = cloud.profile.role === "admin";
-      openModal('<h2>الحساب والأدوات</h2>'+
+      openModal('<h2>'+esc(T("menuHeading"))+'</h2>'+
         '<div class="list-card" style="margin-bottom:12px">'+
           '<div class="list-card-head"><span class="list-card-title">'+esc(cloud.profile.name || "")+
-            '<span class="role-pill '+(isAdm?"admin":"supervisor")+'">'+(isAdm?"مدير":"مشرف")+'</span></span></div>'+
-          '<div class="hint" style="margin:0">الشركة: <b>'+esc(cname)+'</b></div>'+
+            '<span class="role-pill '+(isAdm?"admin":"supervisor")+'">'+(isAdm?T("roleAdmin"):T("roleSupervisor"))+'</span></span></div>'+
+          '<div class="hint" style="margin:0">'+esc(T("companyNameLabel"))+': <b>'+esc(cname)+'</b></div>'+
           '<div class="hint" dir="ltr" style="margin:0;text-align:start">'+esc(cloud.profile.email || "")+'</div>'+
         '</div>'+
         '<div class="menu-list">'+
-          '<button class="btn" data-act="backup">'+ICON.backup+' تنزيل نسخة احتياطية (JSON)</button>'+
-          '<button class="btn" data-act="switch-to-local">التبديل إلى الوضع المحلي (بدون حساب)</button>'+
-          '<button class="btn danger" data-act="cloud-signout">تسجيل الخروج</button>'+
+          '<button class="btn" data-act="toggle-lang">'+esc(T("menuLanguage"))+'</button>'+
+          '<button class="btn" data-act="backup">'+ICON.backup+' '+esc(T("menuBackup"))+'</button>'+
+          '<button class="btn" data-act="switch-to-local">'+esc(T("menuSwitchLocal"))+'</button>'+
+          '<button class="btn danger" data-act="cloud-signout">'+esc(T("menuLogout"))+'</button>'+
         '</div>'+
-        '<div class="actions"><button class="btn" data-act="close-modal">إغلاق</button></div>');
+        '<div class="actions"><button class="btn" data-act="close-modal">'+esc(T("closeBtn"))+'</button></div>');
       return;
     }
     if(cloud.mode === "local"){
-      openModal('<h2>الأدوات</h2><div class="menu-list">'+
-        '<button class="btn primary" data-act="open-auth">تسجيل دخول / إنشاء حساب شركة</button>'+
-        '<button class="btn" data-act="backup">'+ICON.backup+' نسخة احتياطية (تنزيل ملف JSON)</button>'+
-        '<button class="btn" data-act="restore">'+ICON.restore+' استعادة نسخة احتياطية</button>'+
-        '<button class="btn" data-act="download-self">'+ICON.file+' تحميل نسخة ملف واحد (تفتح بدون إنترنت)</button>'+
-        '</div><p class="hint" style="margin-top:12px">البيانات محفوظة في متصفح هذا الجهاز فقط.</p>'+
-        '<div class="actions"><button class="btn" data-act="close-modal">إغلاق</button></div>');
+      openModal('<h2>'+esc(T("menuHeading"))+'</h2><div class="menu-list">'+
+        '<button class="btn" data-act="toggle-lang">'+esc(T("menuLanguage"))+'</button><button class="btn primary" data-act="open-auth">'+esc(T("localSwitchCloud"))+'</button>'+
+        '<button class="btn" data-act="backup">'+ICON.backup+' '+esc(T("menuBackup"))+'</button>'+
+        '<button class="btn" data-act="restore">'+ICON.restore+' '+esc(T("menuRestore"))+'</button>'+
+        '<button class="btn" data-act="download-self">'+ICON.file+' '+esc(T("menuSingleFile"))+'</button>'+
+        '</div><p class="hint" style="margin-top:12px">'+esc(T("localBannerText"))+'</p>'+
+        '<div class="actions"><button class="btn" data-act="close-modal">'+esc(T("closeBtn"))+'</button></div>');
       return;
     }
     origOpenMenu();
@@ -1362,7 +1371,7 @@
         cloud.mode = "auth"; cloud.authErr = ""; cloud.authOk = "";
         state = { sites: [] }; ui.view = "sites"; ui.siteId = null;
         render();
-        toast("تم تسجيل الخروج");
+        toast(T("toastLoggedOut"));
       });
     }
     else if(act === "admin-tab"){
@@ -1494,5 +1503,6 @@
     }
   });
 
+  window.onCloudLangChanged = function(){ updateHeader(); updateSyncPill(); render(); };
   render();
 })();

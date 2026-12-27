@@ -1,5 +1,5 @@
 /* كشوفات المواقع — Service Worker: يعمل أوفلاين بالكامل. كل المسارات نسبية (يدعم النشر في مجلد فرعي). */
-var VERSION = "2.0.0";
+var VERSION = "3.0.0";
 var SHELL_CACHE = "kushufat-shell-" + VERSION;
 var RUNTIME_CACHE = "kushufat-runtime-" + VERSION;
 
@@ -8,6 +8,8 @@ var SHELL = [
   "./index.html",
   "./manifest.webmanifest",
   "./assets/css/app.css",
+  "./assets/js/i18n.js",
+  "./assets/js/xlsx-export.js",
   "./assets/js/firebase-bundle.js",
   "./assets/js/app.js",
   "./assets/js/cloud.js",
