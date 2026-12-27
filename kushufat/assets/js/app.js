@@ -21,7 +21,13 @@ function load(){
     if(s && Array.isArray(s.sites)) return s; }catch(e){}
   return null;
 }
-function save(){
+var onSaveHook = null;
+var onMonthChangeHook = null;
+function save(kind, payload){
+  if(onSaveHook){
+    var handled = onSaveHook(kind, payload);
+    if(handled) return;
+  }
   try{ localStorage.setItem(LS_KEY, JSON.stringify(state)); }
   catch(e){ toast("تعذّر الحفظ في المتصفح — نزّل نسخة احتياطية"); }
 }
@@ -223,7 +229,7 @@ function addDemo(){
     if(!s.data[mk]) s.data[mk]={};
     s.data[mk][w.id]=wd;
   });
-  state.sites.push(s); save();
+  state.sites.push(s); save("create-site", s);
   ui.siteId=s.id; ui.view="sheet"; render();
   toast("ده موقع مثال للتجربة — عدّل أو احذفه براحتك");
 }
@@ -345,7 +351,7 @@ function totalHtml(t){
 }
 function bindMonthPick(){
   var mp=document.getElementById("monthPick");
-  if(mp) mp.addEventListener("change",function(){ if(mp.value){ ui.month=mp.value; renderSheet(); }});
+  if(mp) mp.addEventListener("change",function(){ if(mp.value){ ui.month=mp.value; if(onMonthChangeHook) onMonthChangeHook(ui.month); renderSheet(); }});
 }
 /* تحديث خانة واحدة وتوتالها من غير إعادة رسم الجدول كله */
 function tapCell(td){
@@ -356,7 +362,7 @@ function tapCell(td){
   if(kind==="d") next = cur ? 0 : (site.type==="guards"?12:8);
   else next = !cur ? 4 : (cur===4 ? 16 : 0);
   if(next) wd[kind][day]=next; else delete wd[kind][day];
-  save();
+  save("month", { site: site, month: ui.month });
   var p=ui.month.split("-");
   var tmp=document.createElement("tbody");
   tmp.innerHTML="<tr>"+cellHtml(wid,kind,+day,next,+p[0],+p[1]-1)+"</tr>";
@@ -399,7 +405,7 @@ function fillMonth(kind,value,onlyWorkerId){
       if(value) wd[kind][d]=value; else delete wd[kind][d];
     }
   });
-  save(); renderSheet();
+  save("month", { site: site, month: ui.month }); renderSheet();
 }
 function addWorkerModal(){
   var site=siteById(ui.siteId), isGuards=site.type==="guards";
@@ -431,7 +437,7 @@ function addWorkers(list){
       if(item.ot) for(var d2 in item.ot) wd.o[d2]= +item.ot[d2]>=7?16:4;
     }
   });
-  save();
+  save("workers", { site: site, month: ui.month });
   return {added:added,skipped:skipped};
 }
 /* ---------- تصدير CSV وطباعة ---------- */
@@ -885,7 +891,7 @@ document.addEventListener("click",function(ev){
     var name=document.getElementById("nsName").value.trim();
     if(!name){ toast("اكتب اسم الموقع"); return; }
     var s={id:uid(),name:name,type:document.getElementById("nsType").value,workers:[],data:{}};
-    state.sites.push(s); save(); closeModal();
+    state.sites.push(s); save("create-site", s); closeModal();
     ui.siteId=s.id; ui.view="sheet"; render();
     toast("اتضاف موقع «"+name+"»");
   }
@@ -902,17 +908,17 @@ document.addEventListener("click",function(ev){
   else if(act==="rename-save"){
     var rn=document.getElementById("rnName").value.trim();
     if(!rn){ toast("اكتب الاسم"); return; }
-    siteById(id).name=rn; save(); closeModal(); render();
+    var rs2=siteById(id); rs2.name=rn; save("update-site", rs2); closeModal(); render();
   }
   else if(act==="delete-site"){
     var ds=siteById(id);
     confirmBox("حذف الموقع","حيتحذف موقع «"+ds.name+"» وكل كشوفاته نهائياً من هذا الجهاز.","حذف نهائي",function(){
       state.sites=state.sites.filter(function(x){ return x.id!==id; });
-      save(); ui.view="sites"; render(); toast("اتحذف الموقع");
+      save("delete-site", ds); ui.view="sites"; render(); toast("اتحذف الموقع");
     });
   }
-  else if(act==="month-prev"){ ui.month=shiftMonth(ui.month,-1); renderSheet(); }
-  else if(act==="month-next"){ ui.month=shiftMonth(ui.month,1); renderSheet(); }
+  else if(act==="month-prev"){ ui.month=shiftMonth(ui.month,-1); if(onMonthChangeHook) onMonthChangeHook(ui.month); renderSheet(); }
+  else if(act==="month-next"){ ui.month=shiftMonth(ui.month,1); if(onMonthChangeHook) onMonthChangeHook(ui.month); renderSheet(); }
   else if(act==="fill-duty"){
     if(!site.workers.length){ toast("ما في أسماء بعد"); return; }
     fillMonth("d",site.type==="guards"?12:8);
@@ -927,7 +933,7 @@ document.addEventListener("click",function(ev){
   else if(act==="clear-month"){
     confirmBox("مسح الشهر","حتتمسح كل خانات "+monthLabel(ui.month)+" في موقع «"+site.name+"».","مسح",function(){
       if(site.data) delete site.data[ui.month];
-      save(); renderSheet(); toast("اتمسح الشهر");
+      save("month", { site: site, month: ui.month }); renderSheet(); toast("اتمسح الشهر");
     });
   }
   else if(act==="fill-worker"){
@@ -964,14 +970,14 @@ document.addEventListener("click",function(ev){
     if(!en){ toast("اكتب الاسم"); return; }
     var w2=site.workers.filter(function(w){return w.id===id;})[0];
     w2.name=en; w2.role=document.getElementById("ewRole").value.trim();
-    save(); closeModal(); renderSheet();
+    save("workers", { site: site, month: ui.month }); closeModal(); renderSheet();
   }
   else if(act==="delete-worker"){
     var dw=site.workers.filter(function(w){return w.id===id;})[0];
     confirmBox("حذف الاسم","حيتحذف «"+dw.name+"» وكشوفاته من هذا الموقع.","حذف",function(){
       site.workers=site.workers.filter(function(w){ return w.id!==id; });
       if(site.data) Object.keys(site.data).forEach(function(mk){ delete site.data[mk][id]; });
-      save(); renderSheet(); toast("اتحذف الاسم");
+      save("workers", { site: site, month: ui.month }); renderSheet(); toast("اتحذف الاسم");
     });
   }
   else if(act==="scan") document.getElementById("scanFile").click();
@@ -1508,4 +1514,4 @@ function showUpdateBar(worker){
   navigator.serviceWorker.addEventListener("controllerchange",function(){ location.reload(); });
 }
 
-render();
+if(!window.KushufatFB) render();

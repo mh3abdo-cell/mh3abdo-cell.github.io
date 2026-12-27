@@ -1,5 +1,5 @@
 /* كشوفات المواقع — Service Worker: يعمل أوفلاين بالكامل. كل المسارات نسبية (يدعم النشر في مجلد فرعي). */
-var VERSION = "1.0.0";
+var VERSION = "2.0.0";
 var SHELL_CACHE = "kushufat-shell-" + VERSION;
 var RUNTIME_CACHE = "kushufat-runtime-" + VERSION;
 
@@ -8,7 +8,9 @@ var SHELL = [
   "./index.html",
   "./manifest.webmanifest",
   "./assets/css/app.css",
+  "./assets/js/firebase-bundle.js",
   "./assets/js/app.js",
+  "./assets/js/cloud.js",
   "./assets/fonts/cairo-arabic.woff2",
   "./assets/fonts/cairo-latin.woff2",
   "./icons/icon.svg",
@@ -31,7 +33,6 @@ self.addEventListener("install", function (event) {
         });
       }));
     })
-    /* لا نستدعي skipWaiting هنا: النسخة الجديدة تنتظر لحدي ما المستخدم يضغط «تحديث» */
   );
 });
 
@@ -55,7 +56,6 @@ self.addEventListener("fetch", function (event) {
   var url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  /* صفحات التنقل: الشبكة أولاً (عشان التحديثات توصل)، والكاش لو ما في نت */
   if (req.mode === "navigate") {
     event.respondWith(
       fetch(req).then(function (res) {
@@ -73,7 +73,6 @@ self.addEventListener("fetch", function (event) {
     return;
   }
 
-  /* باقي الملفات (بما فيها محرّك OCR اللي بيتحمّل عند الطلب): الكاش أولاً ثم الشبكة مع التخزين */
   event.respondWith(
     caches.match(req, { ignoreSearch: true }).then(function (hit) {
       if (hit) return hit;
