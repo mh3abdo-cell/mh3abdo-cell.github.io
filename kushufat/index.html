@@ -152,39 +152,6 @@
     .lang-seg{flex:1;max-width:280px}
     .lang-seg button{flex:1;min-width:0;padding:10px 8px}
   }
-  /* ---- auth: role badge + logout, always in the sticky header ---- */
-  .langbar{flex-wrap:wrap}
-  .authbar{display:flex;align-items:center;gap:8px;margin-inline-start:auto}
-  .authbar[hidden]{display:none}
-  .role-badge{
-    background:var(--green-bg);color:var(--accent-strong);border:1px solid var(--border);
-    border-radius:999px;padding:6px 14px;font-weight:800;white-space:nowrap;
-  }
-  .btn.logout{color:var(--red);border-color:var(--red);background:var(--surface);white-space:nowrap;font-weight:800}
-  .btn.logout:hover{background:var(--red-bg)}
-  .lang-seg button{white-space:nowrap}
-  @media (max-width:640px){
-    .langbar{padding-inline:10px;gap:6px}
-    .langbar-label{display:none}
-    .lang-seg{flex:0 0 auto}
-    .lang-seg button{min-width:0;padding:10px 11px;font-size:.94rem}
-    .authbar{gap:6px}
-    .role-badge{padding:6px 9px;font-size:.9rem}
-    .btn.logout{padding:8px 10px;font-size:.94rem}
-  }
-  /* ---- login / role selection ---- */
-  .login-wrap{max-width:820px;margin:26px auto 10px}
-  .login-wrap h1{font-size:1.8rem}
-  .role-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:18px 0}
-  .role-card{
-    text-align:start;background:var(--surface);border:1px solid var(--border);border-radius:14px;
-    padding:18px 16px;display:flex;flex-direction:column;gap:8px;min-height:9.5rem;width:100%;
-  }
-  .role-card:hover{border-color:var(--accent)}
-  .role-card .rname{font-size:1.35rem;font-weight:800}
-  .role-card .rdesc{color:var(--dim);line-height:1.7;font-size:.95rem;flex:1}
-  .role-card .renter{color:var(--accent-strong);font-weight:800}
-  .pin-input{font-size:1.4rem;text-align:center;letter-spacing:.35em}
   td.cell.readonly{cursor:default}
   /* ---- print ---- */
   #printArea{display:none}
@@ -216,10 +183,6 @@
   <div class="lang-seg">
     <button type="button" data-lang="ar" aria-pressed="true">عربي</button>
     <button type="button" data-lang="en" aria-pressed="false">English</button>
-  </div>
-  <div class="authbar" id="authBar" hidden>
-    <span class="role-badge" id="roleBadge"></span>
-    <button type="button" class="btn logout" id="logoutBtn" data-act="logout">تسجيل الخروج</button>
   </div>
 </div>
 <div id="app" class="wrap"></div>
@@ -508,11 +471,6 @@ var pendingRole = null;
 function roleLabel(r){ return ROLES[r] ? ROLES[r].label : ""; }
 function isManager(){ return sessionRole==="manager"; }
 function canEdit(){ return sessionRole==="manager" || sessionRole==="supervisor"; }
-function roleNote(){
-  if(sessionRole==="manager") return "مدير — صلاحية كاملة";
-  if(sessionRole==="supervisor") return "مشرف — إدخال وتعديل";
-  return "ضيف — عرض فقط";
-}
 function pinHash(pin){
   var h = 5381, str = "kshwft:" + pin;
   for(var i=0;i<str.length;i++) h = ((h<<5) + h + str.charCodeAt(i)) >>> 0;
@@ -525,17 +483,7 @@ function loadPins(){
 function savePins(pins){
   try{ localStorage.setItem(LS_KEY+"-pins", JSON.stringify(pins)); }catch(e){}
 }
-function updateAuthUI(){
-  var bar = document.getElementById("authBar");
-  if(!bar) return;
-  if(sessionRole){
-    bar.hidden = false;
-    document.getElementById("roleBadge").textContent = tr(roleLabel(sessionRole));
-    document.getElementById("logoutBtn").textContent = tr("تسجيل الخروج");
-  } else {
-    bar.hidden = true;
-  }
-}
+function updateAuthUI(){}
 function loginAs(role){
   sessionRole = role;
   try{ localStorage.setItem(LS_KEY+"-session", role); }catch(e){}
@@ -558,16 +506,15 @@ function logout(){
 function renderLogin(){
   var cards = "";
   ["manager","supervisor","guest"].forEach(function(r){
-    cards += '<button type="button" class="role-card" data-act="login-role" data-role="'+r+'">'+
-      '<span class="rname">'+ROLES[r].label+'</span>'+
-      '<span class="rdesc">'+ROLES[r].desc+'</span>'+
-      '<span class="renter">دخول ←</span></button>';
+    cards += '<article class="site"><h3>'+ROLES[r].label+'</h3>'+
+      '<div class="meta">'+ROLES[r].desc+'</div>'+
+      '<div class="rowflex"><button type="button" class="btn primary grow" data-act="login-role" data-role="'+r+'">دخول</button></div></article>';
   });
   document.getElementById("app").innerHTML = tr(
-    '<div class="login-wrap"><h1>تسجيل الدخول</h1>'+
-    '<p class="sub">اختر قسمك للمتابعة. تسجيل الخروج ما بيحذف أي بيانات — الكشوفات محفوظة في هذا الجهاز.</p>'+
-    '<div class="role-grid">'+cards+'</div>'+
-    '<p class="hint">المدير والمشرف برقم سري يتحفظ في هذا الجهاز بس. الضيف يدخل من غير رقم سري.</p></div>');
+    '<header class="top"><div><h1>تسجيل الدخول</h1>'+
+    '<p class="sub">اختر قسمك للمتابعة. تسجيل الخروج ما بيحذف أي بيانات — الكشوفات محفوظة في هذا الجهاز.</p></div></header>'+
+    '<div class="sites">'+cards+'</div>'+
+    '<p class="hint">المدير والمشرف برقم سري يتحفظ في هذا الجهاز بس. الضيف يدخل من غير رقم سري.</p>');
   updateAuthUI();
 }
 function loginRole(role){
@@ -578,16 +525,16 @@ function loginRole(role){
     openModal('<h2>تسجيل الدخول — '+roleLabel(role)+'</h2>'+
       '<p class="hint">اكتب الرقم السري بتاعك للدخول.</p>'+
       '<label for="pinInput">الرقم السري</label>'+
-      '<input type="password" id="pinInput" class="pin-input" inputmode="numeric" autocomplete="current-password" maxlength="8" aria-label="الرقم السري">'+
+      '<input type="password" id="pinInput" inputmode="numeric" autocomplete="current-password" maxlength="8" aria-label="الرقم السري">'+
       '<div class="actions"><button class="btn primary" data-act="pin-login">تسجيل الدخول</button>'+
       '<button class="btn" data-act="close-modal">رجوع</button></div>');
   } else {
     openModal('<h2>تسجيل الدخول — '+roleLabel(role)+'</h2>'+
       '<p class="hint">أول مرة تدخل كـ'+roleLabel(role)+' — اعمل رقم سري من 4 لـ 8 أرقام يتحفظ في هذا الجهاز، وحتحتاجه كل مرة تدخل.</p>'+
       '<label for="pinInput">الرقم السري</label>'+
-      '<input type="password" id="pinInput" class="pin-input" inputmode="numeric" autocomplete="new-password" maxlength="8" aria-label="الرقم السري">'+
+      '<input type="password" id="pinInput" inputmode="numeric" autocomplete="new-password" maxlength="8" aria-label="الرقم السري">'+
       '<label for="pinConfirm">تأكيد الرقم السري</label>'+
-      '<input type="password" id="pinConfirm" class="pin-input" inputmode="numeric" autocomplete="new-password" maxlength="8" aria-label="تأكيد الرقم السري">'+
+      '<input type="password" id="pinConfirm" inputmode="numeric" autocomplete="new-password" maxlength="8" aria-label="تأكيد الرقم السري">'+
       '<div class="actions"><button class="btn primary" data-act="pin-create">حفظ الرقم والدخول</button>'+
       '<button class="btn" data-act="close-modal">رجوع</button></div>');
   }
@@ -597,7 +544,7 @@ function managePinsModal(){
   openModal('<h2>الأرقام السرية</h2>'+
     '<p class="hint">غيّر رقمك السري، أو صفّر رقم المشرف عشان يعمل رقم جديد أول دخول جاي. الضيف يدخل من غير رقم سري.</p>'+
     '<label for="newPin">رقم سري جديد للمدير</label>'+
-    '<input type="password" id="newPin" class="pin-input" inputmode="numeric" autocomplete="new-password" maxlength="8" aria-label="رقم سري جديد للمدير">'+
+    '<input type="password" id="newPin" inputmode="numeric" autocomplete="new-password" maxlength="8" aria-label="رقم سري جديد للمدير">'+
     '<div class="actions"><button class="btn primary" data-act="pin-set-manager">حفظ الرقم الجديد</button>'+
     '<button class="btn" data-act="pin-clear-manager">إلغاء الرقم السري للمدير</button>'+
     '<button class="btn" data-act="pin-clear-supervisor">تصفير رقم المشرف السري</button>'+
@@ -688,8 +635,6 @@ function downloadSelf(){
   var mr=clone.querySelector("#modalRoot"); if(mr) mr.innerHTML="";
   var pa=clone.querySelector("#printArea"); if(pa) pa.innerHTML="";
   var ts=clone.querySelector("#toast"); if(ts){ ts.hidden=true; }
-  var ab=clone.querySelector("#authBar"); if(ab) ab.hidden=true;
-  var rb=clone.querySelector("#roleBadge"); if(rb) rb.textContent="";
   var html="<!doctype html>\n"+clone.outerHTML;
   downloadBlob(new Blob([html],{type:"text/html;charset=utf-8"}),lang==="en"?"site-timesheets.html":"كشوفات-المواقع.html");
   toast("نزل الملف — افتحه من جهازك ويشتغل من غير نت");
@@ -721,13 +666,15 @@ function renderSites(){
 
   var h='';
   h+='<header class="top"><div><h1>كشوفات المواقع</h1>'+
-     '<p class="sub">نسخة ملف واحد تشتغل أوفلاين — البيانات محفوظة في هذا الجهاز · '+roleNote()+'</p></div>'+
-     (isManager() ? '<div class="toolbar">'+
+     '<p class="sub">نسخة ملف واحد تشتغل أوفلاين — البيانات محفوظة في هذا الجهاز</p></div>'+
+     '<div class="toolbar">'+
+       (isManager() ?
        '<button class="btn primary" data-act="download-self">⬇ تحميل هذا الملف</button>'+
        '<button class="btn" data-act="backup">نسخة احتياطية</button>'+
        '<button class="btn" data-act="restore">استعادة</button>'+
-       '<button class="btn" data-act="manage-pins">الأرقام السرية</button>'+
-     '</div>' : '')+'</header>';
+       '<button class="btn" data-act="manage-pins">الأرقام السرية</button>' : '')+
+       '<button class="btn" data-act="logout">تسجيل الخروج ('+roleLabel(sessionRole)+')</button>'+
+     '</div></header>';
 
   h+='<div class="stats">'+
      '<div class="stat"><b>'+state.sites.length+'</b><span>موقع</span></div>'+
@@ -821,12 +768,13 @@ function renderSheet(){
      '<button class="btn small" data-act="back">→ كل المواقع</button>'+
      '<h1 style="margin-top:8px">'+esc(site.name)+'</h1>'+
      '<p class="sub"><span class="badge '+site.type+'">'+(isGuards?"حراس أمن 12 ساعة":"عمال دوتي + أوفرتايم")+'</span> '+
-     site.workers.length+' '+(isGuards?"حارس":"عامل")+' · إدخال الشهر '+pct+'٪ · '+roleNote()+'</p></div>'+
+     site.workers.length+' '+(isGuards?"حارس":"عامل")+' · إدخال الشهر '+pct+'٪</p></div>'+
      '<div class="toolbar">'+
        (canEdit() ? '<button class="btn" data-act="scan">مسح Excel / PDF / صورة</button>' : '')+
        '<button class="btn" data-act="export-csv">تصدير CSV</button>'+
        '<button class="btn" data-act="print-view">عرض الطباعة</button>'+
        (canEdit() ? '<button class="btn primary" data-act="add-worker">+ '+(isGuards?"حارس":"عامل")+'</button>' : '')+
+       '<button class="btn" data-act="logout">تسجيل الخروج ('+roleLabel(sessionRole)+')</button>'+
      '</div></header>';
 
   h+='<div class="rowflex" style="margin:10px 0">'+
@@ -1055,7 +1003,7 @@ function printView(){
   var site=siteById(ui.siteId), mk=ui.month, dim=daysInMonth(mk), isGuards=site.type==="guards";
   var h='<div class="rowflex print-actions" style="margin-bottom:12px">'+
     '<button class="btn primary" data-act="exit-print">رجوع للكشف</button>'+
-    '<button class="btn logout" data-act="logout">تسجيل الخروج</button>'+
+    '<button class="btn" data-act="logout">تسجيل الخروج</button>'+
     '<span class="hint">للطباعة أو حفظ PDF: استخدم طباعة المتصفح (Ctrl+P على الكمبيوتر، أو «مشاركة ← طباعة» على الجوال) وانت في العرض ده — حيطلع الكشف بس بتوقيعك.</span></div>';
   h+='<h2>'+esc(site.name)+' — '+esc(monthLabel(mk))+'</h2>'+
      '<div class="pmeta">'+(isGuards?"كشف حراس أمن — دوام 12 ساعة":"كشف عمال — دوتي 8 + أوفرتايم 4 / 16")+'</div>';
@@ -1643,7 +1591,7 @@ document.getElementById("restoreFile").addEventListener("change",function(){
 });
 document.addEventListener("keydown",function(ev){
   if(ev.key==="Escape") closeModal();
-  if(ev.key==="Enter" && ev.target && ev.target.classList && ev.target.classList.contains("pin-input")){
+  if(ev.key==="Enter" && ev.target && ev.target.classList && (ev.target.id==="pinInput"||ev.target.id==="pinConfirm"||ev.target.id==="newPin")){
     var btn=document.querySelector('.modal [data-act="pin-login"], .modal [data-act="pin-create"], .modal [data-act="pin-set-manager"]');
     if(btn) btn.click();
   }
