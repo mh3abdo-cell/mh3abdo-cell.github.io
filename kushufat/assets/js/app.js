@@ -1428,7 +1428,12 @@ if(window.matchMedia) matchMedia("(prefers-color-scheme: dark)").addEventListene
 /* ---------- Service Worker (أوفلاين) ---------- */
 if("serviceWorker" in navigator && location.protocol.indexOf("http")===0){
   window.addEventListener("load",function(){
-    navigator.serviceWorker.register("./sw.js",{scope:"./"}).then(function(reg){
+    navigator.serviceWorker.register("./sw.js?v=3.1.0",{scope:"./",updateViaCache:"none"}).then(function(reg){
+      try{ reg.update(); }catch(e){}
+      var refreshing=false;
+      navigator.serviceWorker.addEventListener("controllerchange",function(){
+        if(refreshing) return; refreshing=true; location.reload();
+      });
       reg.addEventListener("updatefound",function(){
         var nw=reg.installing; if(!nw) return;
         nw.addEventListener("statechange",function(){

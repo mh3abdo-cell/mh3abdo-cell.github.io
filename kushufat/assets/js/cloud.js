@@ -105,6 +105,26 @@
     }
   }
 
+  /* زر الخروج / الدخول الظاهر دائماً في الشريط العلوي */
+  function updateLogoutBtn(){
+    var btn = document.getElementById("logoutBtn");
+    if(!btn) return;
+    var lbl = document.getElementById("logoutLabel");
+    if(cloud.mode === "cloud" || cloud.mode === "local"){
+      var isLocal = cloud.mode === "local";
+      var text = isLocal ? T("headerSignIn") : T("headerLogout");
+      var aria = isLocal ? T("headerSignInAria") : T("headerLogoutAria");
+      btn.hidden = false;
+      btn.classList.toggle("is-signin", isLocal);
+      btn.setAttribute("data-mode", isLocal ? "local" : "cloud");
+      if(lbl) lbl.textContent = text;
+      btn.setAttribute("aria-label", aria);
+      btn.setAttribute("title", aria);
+    } else {
+      btn.hidden = true;
+    }
+  }
+
   /* ---------- شريط الرأس وحالة المزامنة ---------- */
   function updateHeader(){
     var hdr = document.getElementById("hdrAccount");
@@ -112,6 +132,7 @@
     var sub = document.getElementById("brandSub");
     var fn = document.getElementById("footNote");
     if(!hdr) return;
+    updateLogoutBtn();
 
     if(cloud.mode === "cloud" && cloud.profile){
       var cname = (cloud.company && cloud.company.name) || "الشركة";
@@ -1327,6 +1348,39 @@
     origOpenMenu();
   };
 
+  function exitLocalToAuth(){
+    closeModal();
+    try{ localStorage.removeItem(MODE_KEY); }catch(e){}
+    if(FB.auth.currentUser){
+      loadCloudSession(FB.auth.currentUser);
+    } else {
+      cloud.mode = "auth";
+      cloud.authErr = ""; cloud.authOk = "";
+      cloud.authTab = "login";
+      render();
+    }
+  }
+
+  function signOutToAuth(){
+    closeModal();
+    detachAllListeners();
+    try{ localStorage.removeItem(MODE_KEY); }catch(e){}
+    FB.signOut(FB.auth).then(function(){
+      cloud.user = null; cloud.profile = null; cloud.company = null;
+      cloud.mode = "auth"; cloud.authErr = ""; cloud.authOk = "";
+      cloud.authTab = "login"; cloud.inviteCodeParam = "";
+      try{ if(location.search.indexOf("invite=") >= 0) history.replaceState(null, "", location.pathname); }catch(e){}
+      state = { sites: [] }; ui.view = "sites"; ui.siteId = null;
+      render();
+      toast(T("toastLoggedOut"));
+    }).catch(function(){
+      cloud.user = null; cloud.profile = null; cloud.company = null;
+      cloud.mode = "auth"; cloud.authErr = ""; cloud.authOk = "";
+      state = { sites: [] }; ui.view = "sites"; ui.siteId = null;
+      render();
+    });
+  }
+
   /* ---------- مستمع الأحداث السحابية ---------- */
   document.addEventListener("click", function(ev){
     var el = ev.target.closest ? ev.target.closest("[data-act]") : null;
@@ -1351,28 +1405,22 @@
       ui.view = "sites"; ui.siteId = null;
       render();
     }
-    else if(act === "open-auth"){
-      closeModal();
-      try{ localStorage.removeItem(MODE_KEY); }catch(e){}
-      if(FB.auth.currentUser){
-        loadCloudSession(FB.auth.currentUser);
-      } else {
-        cloud.mode = "auth";
-        cloud.authErr = ""; cloud.authOk = "";
-        render();
+    else if(act === "header-exit"){
+      if(cloud.mode === "local"){
+        var oa = document.createElement("button");
+        oa.setAttribute("data-act", "open-auth");
+        oa.hidden = true; document.body.appendChild(oa); oa.click(); oa.remove();
+      } else if(cloud.mode === "cloud"){
+        var so = document.createElement("button");
+        so.setAttribute("data-act", "cloud-signout");
+        so.hidden = true; document.body.appendChild(so); so.click(); so.remove();
       }
     }
+    else if(act === "open-auth"){
+      exitLocalToAuth();
+    }
     else if(act === "cloud-signout"){
-      closeModal();
-      detachAllListeners();
-      try{ localStorage.removeItem(MODE_KEY); }catch(e){}
-      FB.signOut(FB.auth).then(function(){
-        cloud.user = null; cloud.profile = null; cloud.company = null;
-        cloud.mode = "auth"; cloud.authErr = ""; cloud.authOk = "";
-        state = { sites: [] }; ui.view = "sites"; ui.siteId = null;
-        render();
-        toast(T("toastLoggedOut"));
-      });
+      signOutToAuth();
     }
     else if(act === "admin-tab"){
       cloud.adminTab = el.getAttribute("data-tab") || "sites";
